@@ -1,0 +1,1885 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Treasury Dashboard — Monitoring Dana Penggajian</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════
+   DESIGN TOKENS — Corporate Treasury
+   Signature: Midnight Ledger aesthetic
+   Deep navy + liquid gold accents
+   DM Serif Display headlines, Inter data
+   ══════════════════════════════════════ */
+:root {
+  --navy:       #0D1B2A;
+  --navy-mid:   #1B2D45;
+  --navy-soft:  #243B55;
+  --navy-muted: #2E4D6B;
+  --gold:       #C9A84C;
+  --gold-light: #F0D080;
+  --gold-pale:  #FDF6E3;
+  --teal:       #1D7A6B;
+  --teal-light: #25A890;
+  --teal-pale:  #D4F5EE;
+  --red:        #C0392B;
+  --red-light:  #F8D7DA;
+  --green:      #1A6B3A;
+  --green-light:#D4EDDA;
+  --amber:      #B7660A;
+  --amber-light:#FFF3CD;
+  --bg:         #F0F4F8;
+  --surface:    #FFFFFF;
+  --surface2:   #F8FAFC;
+  --border:     #DDE3EC;
+  --text:       #0D1B2A;
+  --text2:      #4A6080;
+  --text3:      #8EA3BE;
+  --font-display: 'DM Serif Display', Georgia, serif;
+  --font:       'Inter', system-ui, sans-serif;
+  --radius:     8px;
+  --radius-lg:  14px;
+  --radius-xl:  20px;
+  --shadow:     0 1px 4px rgba(13,27,42,.08), 0 1px 2px rgba(13,27,42,.05);
+  --shadow-md:  0 4px 12px rgba(13,27,42,.10), 0 2px 6px rgba(13,27,42,.06);
+  --shadow-lg:  0 8px 24px rgba(13,27,42,.14), 0 4px 8px rgba(13,27,42,.08);
+}
+[data-theme="dark"] {
+  --bg:#080F17; --surface:#0D1B2A; --surface2:#1B2D45;
+  --border:#2E4D6B; --text:#E8F0FA; --text2:#8EA3BE; --text3:#4A6080;
+  --gold-pale:#1B2D45; --teal-pale:#0D2420; --red-light:#2A0A0A;
+  --green-light:#0A2015; --amber-light:#1A1200;
+}
+*{box-sizing:border-box;margin:0;padding:0;transition:background-color .2s,color .2s,border-color .2s}
+html{font-size:14px;scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* ── LOGIN ── */
+#login-page{min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,var(--navy) 0%,var(--navy-soft) 100%)}
+.login-wrap{width:100%;max-width:420px;padding:20px}
+.login-card{background:var(--surface);border-radius:var(--radius-xl);padding:40px 36px;
+  box-shadow:var(--shadow-lg);border:1px solid var(--border)}
+.login-logo{text-align:center;margin-bottom:32px}
+.login-logo .l-icon{width:64px;height:64px;background:var(--navy);border-radius:var(--radius-lg);
+  display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:26px}
+.login-logo h1{font-family:var(--font-display);font-size:22px;color:var(--text);letter-spacing:-.3px}
+.login-logo p{font-size:12px;color:var(--text2);margin-top:4px}
+.form-lbl{display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:6px;
+  text-transform:uppercase;letter-spacing:.6px}
+.form-inp{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:var(--radius);
+  font-size:14px;background:var(--surface);color:var(--text);outline:none;transition:.2s;font-family:var(--font)}
+.form-inp:focus{border-color:var(--navy);box-shadow:0 0 0 3px rgba(13,27,42,.1)}
+.form-group{margin-bottom:18px}
+.btn-login{width:100%;padding:12px;background:var(--navy);color:#fff;border:none;
+  border-radius:var(--radius);font-size:14px;font-weight:600;cursor:pointer;
+  font-family:var(--font);letter-spacing:.2px;transition:.2s;margin-top:4px}
+.btn-login:hover{background:var(--navy-soft)}
+.login-err{background:var(--red-light);color:var(--red);padding:10px 14px;border-radius:var(--radius);
+  font-size:13px;margin-bottom:16px;display:none;border:1px solid rgba(192,57,43,.25)}
+.login-hint{text-align:center;font-size:11px;color:var(--text3);margin-top:18px;line-height:1.7}
+.gold-bar{height:3px;background:linear-gradient(90deg,var(--gold),var(--gold-light));
+  border-radius:0 0 var(--radius-xl) var(--radius-xl);margin:-1px -1px -1px -1px}
+
+/* ── SHELL ── */
+#app-page{display:none;min-height:100vh;flex-direction:column}
+.topbar{height:56px;background:var(--navy);display:flex;align-items:center;
+  padding:0 20px;gap:12px;position:sticky;top:0;z-index:200;
+  box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.topbar-logo{font-family:var(--font-display);font-size:17px;color:#fff;
+  display:flex;align-items:center;gap:9px;letter-spacing:-.2px}
+.topbar-logo .tl-dot{width:8px;height:8px;border-radius:50%;background:var(--gold);margin-right:2px}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.tb-btn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#fff;
+  padding:6px 12px;border-radius:var(--radius);font-size:12px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:5px;transition:.2s;font-family:var(--font)}
+.tb-btn:hover{background:rgba(255,255,255,.22)}
+.tb-btn.gold{background:rgba(201,168,76,.2);border-color:rgba(201,168,76,.45);color:var(--gold-light)}
+.tb-btn.gold:hover{background:rgba(201,168,76,.32)}
+.user-pill{background:rgba(255,255,255,.15);padding:5px 13px;border-radius:99px;
+  font-size:12px;font-weight:500;color:#fff}
+
+.sidenav{width:226px;background:var(--surface);border-right:1px solid var(--border);
+  height:calc(100vh - 56px);position:fixed;top:56px;left:0;overflow-y:auto;z-index:100;transition:.3s}
+.sidenav.collapsed{width:0;overflow:hidden}
+.nav-group-lbl{padding:16px 16px 5px;font-size:10px;font-weight:700;color:var(--text3);
+  text-transform:uppercase;letter-spacing:.7px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 16px;cursor:pointer;
+  font-size:13px;color:var(--text2);border-radius:var(--radius);margin:1px 8px;transition:.15s;
+  font-weight:500}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:var(--navy);color:#fff}
+.nav-item.active .nav-ic{filter:invert(1)}
+.nav-ic{font-size:16px;min-width:18px;text-align:center}
+.nav-divider{height:1px;background:var(--border);margin:8px 16px}
+
+.main{margin-left:226px;transition:.3s;padding:22px}
+.main.wide{margin-left:0}
+.page{display:none}.page.active{display:block}
+
+/* ── KPI CARDS ── */
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:20px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);
+  padding:16px 18px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.kpi.gold::after{background:linear-gradient(90deg,var(--gold),var(--gold-light))}
+.kpi.teal::after{background:linear-gradient(90deg,var(--teal),var(--teal-light))}
+.kpi.green::after{background:linear-gradient(90deg,var(--green),#2ecc71)}
+.kpi.red::after{background:linear-gradient(90deg,var(--red),#e74c3c)}
+.kpi.amber::after{background:linear-gradient(90deg,var(--amber),#f39c12)}
+.kpi.navy::after{background:linear-gradient(90deg,var(--navy),var(--navy-soft))}
+.kpi-lbl{font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;
+  letter-spacing:.6px;margin-bottom:6px}
+.kpi-val{font-family:var(--font-display);font-size:22px;line-height:1.15;color:var(--text)}
+.kpi.gold .kpi-val{color:var(--gold)}
+.kpi.teal .kpi-val{color:var(--teal-light)}
+.kpi.green .kpi-val{color:var(--green)}
+.kpi.red .kpi-val{color:var(--red)}
+.kpi.amber .kpi-val{color:var(--amber)}
+.kpi.navy .kpi-val{color:var(--navy-soft)}
+.kpi-sub{font-size:11px;color:var(--text3);margin-top:4px}
+.kpi-badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;margin-top:6px}
+.badge-surplus{background:var(--green-light);color:var(--green)}
+.badge-defisit{background:var(--red-light);color:var(--red)}
+.badge-warning{background:var(--amber-light);color:var(--amber)}
+
+/* ── CARDS & LAYOUT ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);
+  padding:18px 20px;box-shadow:var(--shadow);margin-bottom:16px}
+.card-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.card-title{font-size:13px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px}
+.card-title .ci{font-size:15px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.chart-wrap{position:relative;height:220px}
+.chart-wrap.tall{height:280px}
+.chart-wrap.xtal{height:320px}
+
+/* ── FILTER BAR ── */
+.filter-bar{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);
+  padding:14px 16px;margin-bottom:18px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;
+  box-shadow:var(--shadow)}
+.fld{display:flex;flex-direction:column;gap:4px}
+.fld label{font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px}
+.fld select,.fld input{padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--radius);
+  font-size:12px;background:var(--surface);color:var(--text);outline:none;
+  min-width:110px;cursor:pointer;font-family:var(--font)}
+.fld select:focus,.fld input:focus{border-color:var(--navy)}
+.btn{padding:8px 16px;border-radius:var(--radius);font-size:13px;font-weight:600;cursor:pointer;
+  border:1.5px solid var(--border);background:var(--surface);color:var(--text);
+  display:inline-flex;align-items:center;gap:6px;transition:.2s;font-family:var(--font)}
+.btn:hover{background:var(--surface2)}
+.btn.primary{background:var(--navy);color:#fff;border-color:var(--navy)}.btn.primary:hover{background:var(--navy-soft)}
+.btn.gold{background:var(--gold);color:var(--navy);border-color:var(--gold);font-weight:700}.btn.gold:hover{background:var(--gold-light)}
+.btn.teal{background:var(--teal);color:#fff;border-color:var(--teal)}.btn.teal:hover{background:var(--teal-light)}
+.btn.sm{padding:6px 12px;font-size:12px}
+
+/* ── TABLE ── */
+.tbl-wrap{overflow-x:auto;border-radius:var(--radius);border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead{position:sticky;top:0;z-index:1}
+th{background:var(--navy);color:#fff;padding:10px 12px;text-align:left;
+  font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}
+th.num,td.num{text-align:right}
+td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:middle;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--surface2)}
+.badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:99px;
+  font-size:10px;font-weight:700;gap:3px}
+.b-surplus{background:var(--green-light);color:var(--green)}
+.b-defisit{background:var(--red-light);color:var(--red)}
+.b-warning{background:var(--amber-light);color:var(--amber)}
+.b-nalangi{background:#E8F0FE;color:#1a3a6b}
+.b-tidak{background:var(--surface2);color:var(--text2);border:1px solid var(--border)}
+.b-done{background:var(--green-light);color:var(--green)}
+.b-pending{background:var(--amber-light);color:var(--amber)}
+.dot{width:5px;height:5px;border-radius:50%;background:currentColor;display:inline-block}
+
+/* ── SALDO CARDS ── */
+.saldo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px}
+.saldo-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);
+  padding:16px 18px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.saldo-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--sc-color,var(--navy))}
+.saldo-card-lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;
+  color:var(--text2);margin-bottom:5px;padding-left:10px}
+.saldo-card-val{font-family:var(--font-display);font-size:20px;color:var(--text);
+  padding-left:10px;line-height:1.2}
+.saldo-card-sub{font-size:10px;color:var(--text3);padding-left:10px;margin-top:3px}
+
+/* ── PROGRESS ── */
+.prog-wrap{background:var(--border);border-radius:99px;height:8px;overflow:hidden;flex:1;min-width:60px}
+.prog-fill{height:100%;border-radius:99px;transition:.5s}
+
+/* ── WATERFALL ── */
+.waterfall-row{display:grid;grid-template-columns:140px 1fr 100px;gap:10px;
+  align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px}
+.waterfall-row:last-child{border-bottom:none;font-weight:700}
+
+/* ── GAUGE ── */
+.gauge-wrap{position:relative;display:flex;align-items:center;justify-content:center;
+  flex-direction:column;padding:10px 0}
+.gauge-label{font-family:var(--font-display);font-size:32px;color:var(--text);margin-top:-10px}
+.gauge-sub{font-size:11px;color:var(--text2);margin-top:4px}
+
+/* ── ALERT BANNER ── */
+.alert-banner{display:flex;align-items:flex-start;gap:12px;padding:13px 16px;
+  border-radius:var(--radius-lg);margin-bottom:10px;border-left:4px solid;font-size:13px}
+.alert-banner.danger{background:var(--red-light);border-color:var(--red);color:var(--red)}
+.alert-banner.warning{background:var(--amber-light);border-color:var(--amber);color:var(--amber)}
+.alert-banner.info{background:#EBF5FB;border-color:#2E86C1;color:#1a5276}
+.alert-banner.ok{background:var(--green-light);border-color:var(--green);color:var(--green)}
+.alert-ic{font-size:18px;flex-shrink:0;margin-top:1px}
+.alert-body strong{display:block;font-weight:700;margin-bottom:2px}
+
+/* ── INSIGHT CARDS ── */
+.insight-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.insight-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);
+  padding:14px 16px;box-shadow:var(--shadow)}
+.insight-icon{font-size:22px;margin-bottom:8px}
+.insight-title{font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;
+  letter-spacing:.5px;margin-bottom:5px}
+.insight-val{font-family:var(--font-display);font-size:18px;color:var(--text);line-height:1.2}
+.insight-desc{font-size:11px;color:var(--text3);margin-top:5px;line-height:1.5}
+
+/* ── MODAL ── */
+.modal-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);
+  z-index:500;align-items:center;justify-content:center}
+.modal-ov.open{display:flex}
+.modal-box{background:var(--surface);border-radius:var(--radius-xl);padding:26px;
+  max-width:480px;width:100%;box-shadow:var(--shadow-lg);border:1px solid var(--border);
+  max-height:90vh;overflow-y:auto}
+.modal-box h3{font-family:var(--font-display);font-size:18px;margin-bottom:16px;color:var(--text)}
+.modal-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+
+/* ── PAGE HEADER ── */
+.page-hd{margin-bottom:20px;display:flex;align-items:flex-start;justify-content:space-between;
+  flex-wrap:wrap;gap:12px}
+.page-hd h2{font-family:var(--font-display);font-size:22px;color:var(--text);
+  display:flex;align-items:center;gap:10px}
+.page-hd p{font-size:12px;color:var(--text2);margin-top:3px}
+.page-hd-right{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ── SECTION DIVIDER ── */
+.sec-divider{display:flex;align-items:center;gap:12px;margin:20px 0 14px}
+.sec-divider .sd-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;
+  color:var(--text3);white-space:nowrap}
+.sec-divider .sd-line{flex:1;height:1px;background:var(--border)}
+
+/* ── RANKING TABLE ── */
+.rank-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px}
+.rank-row:last-child{border-bottom:none}
+.rank-num{width:22px;height:22px;border-radius:50%;background:var(--navy);color:#fff;
+  font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.rank-num.top1{background:var(--gold)}
+.rank-num.top2{background:var(--text3)}
+.rank-num.top3{background:var(--amber)}
+
+/* ── INPUT DATA PAGE ── */
+.input-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.setting-section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;box-shadow:var(--shadow)}
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)}
+.setting-row:last-child{border-bottom:none}
+.toggle{width:40px;height:22px;background:var(--border);border-radius:99px;cursor:pointer;position:relative;transition:.2s;flex-shrink:0}
+.toggle.on{background:var(--teal)}
+.toggle::after{content:'';width:18px;height:18px;background:#fff;border-radius:50%;position:absolute;top:2px;left:2px;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.toggle.on::after{left:20px}
+.alert{padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-bottom:14px;display:none}
+.alert.ok{background:var(--green-light);color:var(--green);border:1px solid rgba(26,107,58,.25)}
+.alert.err{background:var(--red-light);color:var(--red);border:1px solid rgba(192,57,43,.25)}
+.scrollable{max-height:360px;overflow-y:auto}
+.empty{text-align:center;padding:3rem;color:var(--text3)}
+.empty .ei{font-size:40px;margin-bottom:8px}
+
+/* ── DANA PAGE SPECIFICS ── */
+.dana-total-strip{background:linear-gradient(135deg,var(--navy) 0%,var(--navy-soft) 100%);
+  border-radius:var(--radius-lg);padding:20px 24px;margin-bottom:16px;color:#fff;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
+.dana-total-lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;
+  color:rgba(255,255,255,.6)}
+.dana-total-val{font-family:var(--font-display);font-size:28px;color:var(--gold-light)}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--text3)}
+
+@media(max-width:768px){
+  .sidenav{display:none}.main{margin-left:0}
+  .grid-2,.grid-3,.kpi-row{grid-template-columns:1fr}
+  .input-grid,.settings-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- ═════════ LOGIN ═════════ -->
+<div id="login-page">
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="login-logo">
+        <div class="l-icon">🏦</div>
+        <h1>Treasury Dashboard</h1>
+        <p>Monitoring Dana Penggajian — Finance Division</p>
+      </div>
+      <div id="login-err" class="login-err">Username atau password salah.</div>
+      <div class="form-group"><label class="form-lbl">Username</label>
+        <input class="form-inp" id="inp-user" type="text" placeholder="Masukkan username" autocomplete="username">
+      </div>
+      <div class="form-group"><label class="form-lbl">Password</label>
+        <input class="form-inp" id="inp-pass" type="password" placeholder="Masukkan password" autocomplete="current-password">
+      </div>
+      <button class="btn-login" onclick="doLogin()">Masuk →</button>
+      <div class="gold-bar"></div>
+      <p class="login-hint">Demo: <strong>admin</strong> / admin123 &nbsp;·&nbsp; <strong>viewer</strong> / view123</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═════════ APP ═════════ -->
+<div id="app-page" style="display:none;flex-direction:column">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <button class="tb-btn" onclick="toggleNav()" style="padding:6px 10px">☰</button>
+    <div class="topbar-logo">
+      <div class="tl-dot"></div>
+      Treasury Dashboard
+    </div>
+    <div class="topbar-right">
+      <button class="tb-btn" onclick="toggleTheme()" id="theme-btn">🌙</button>
+      <button class="tb-btn gold" onclick="openPptModal()">🖥 Export PPT</button>
+      <div class="user-pill" id="user-pill">👤 Admin</div>
+      <button class="tb-btn" onclick="doLogout()">⏻</button>
+    </div>
+  </div>
+
+  <div style="display:flex;flex:1">
+    <!-- SIDENAV -->
+    <nav class="sidenav" id="sidenav">
+      <div class="nav-group-lbl">Monitoring</div>
+      <div class="nav-item active" id="nav-summary" onclick="goPage('summary')">
+        <span class="nav-ic">📊</span> Executive Summary
+      </div>
+      <div class="nav-item" id="nav-dana" onclick="goPage('dana')">
+        <span class="nav-ic">🏦</span> Posisi Dana
+      </div>
+      <div class="nav-item" id="nav-payroll" onclick="goPage('payroll')">
+        <span class="nav-ic">💼</span> Monitoring Payroll
+      </div>
+      <div class="nav-item" id="nav-jadwal" onclick="goPage('jadwal')">
+        <span class="nav-ic">📅</span> Analisis Jadwal
+      </div>
+      <div class="nav-divider"></div>
+      <div class="nav-group-lbl">Analitik</div>
+      <div class="nav-item" id="nav-kecukupan" onclick="goPage('kecukupan')">
+        <span class="nav-ic">⚖️</span> Kecukupan Dana
+      </div>
+      <div class="nav-item" id="nav-warning" onclick="goPage('warning')">
+        <span class="nav-ic">🔔</span> Early Warning
+        <span id="ew-badge" style="margin-left:auto;background:var(--red);color:#fff;font-size:10px;padding:1px 7px;border-radius:99px;font-weight:700;display:none">!</span>
+      </div>
+      <div class="nav-item" id="nav-insight" onclick="goPage('insight')">
+        <span class="nav-ic">💡</span> Insight Management
+      </div>
+      <div class="nav-divider"></div>
+      <div class="nav-group-lbl">Data</div>
+      <div class="nav-item admin-only" id="nav-input" onclick="goPage('input')">
+        <span class="nav-ic">✏️</span> Input Data
+      </div>
+      <div class="nav-item admin-only" id="nav-dana-input" onclick="goPage('dana-input')">
+        <span class="nav-ic">💰</span> Input Dana
+      </div>
+      <div class="nav-divider"></div>
+      <div class="nav-item" id="nav-settings" onclick="goPage('settings')">
+        <span class="nav-ic">⚙️</span> Pengaturan
+      </div>
+      <div class="nav-item" style="color:var(--red)" onclick="doLogout()">
+        <span class="nav-ic">⏻</span> Keluar
+      </div>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <main class="main" id="main-content">
+
+      <!-- ══ EXECUTIVE SUMMARY ══ -->
+      <div class="page active" id="page-summary">
+        <div class="page-hd">
+          <div>
+            <h2>📊 Executive Summary</h2>
+            <p>Monitoring kecukupan dana penggajian — <span id="sum-period">–</span></p>
+          </div>
+          <div class="page-hd-right">
+            <button class="btn sm" onclick="renderAll()">↺ Refresh</button>
+          </div>
+        </div>
+        <!-- FILTER -->
+        <div class="filter-bar">
+          <div class="fld"><label>Cut Off</label>
+            <select id="f-cutoff" onchange="renderAll()">
+              <option value="">Semua</option>
+              <option value="15Apr-14Mei">15 Apr – 14 Mei</option>
+              <option value="15Mei-14Jun" selected>15 Mei – 14 Jun</option>
+              <option value="15Jun-14Jul">15 Jun – 14 Jul</option>
+            </select>
+          </div>
+          <div class="fld"><label>Jadwal</label>
+            <select id="f-jadwal" onchange="renderAll()">
+              <option value="">Semua</option>
+              <option>25-30-31</option><option>25-1</option><option>25-5</option>
+              <option>25-6</option><option>30-31-1</option><option>1-5</option><option>1-6</option>
+            </select>
+          </div>
+          <div class="fld"><label>BU</label>
+            <select id="f-bu" onchange="renderAll()"><option value="">Semua</option></select>
+          </div>
+          <div class="fld"><label>Area</label>
+            <select id="f-area" onchange="renderAll()"><option value="">Semua</option></select>
+          </div>
+          <button class="btn sm" onclick="resetFilters()">↺ Reset</button>
+        </div>
+        <!-- KPI -->
+        <div class="kpi-row" id="kpi-row"></div>
+        <!-- CHARTS ROW 1 -->
+        <div class="grid-2" style="margin-bottom:16px">
+          <div class="card">
+            <div class="card-hd"><div class="card-title"><span class="ci">🏦</span> Komposisi Dana</div></div>
+            <div class="chart-wrap"><canvas id="c-dana-donut"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><div class="card-title"><span class="ci">📅</span> Payroll per Jadwal</div></div>
+            <div class="chart-wrap"><canvas id="c-jadwal-bar"></canvas></div>
+          </div>
+        </div>
+        <!-- CHARTS ROW 2 -->
+        <div class="grid-2" style="margin-bottom:16px">
+          <div class="card">
+            <div class="card-hd"><div class="card-title"><span class="ci">🏢</span> Payroll per BU</div></div>
+            <div class="chart-wrap"><canvas id="c-bu-bar"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><div class="card-title"><span class="ci">🗺️</span> Nalangi vs Tidak Nalangi</div></div>
+            <div class="chart-wrap"><canvas id="c-nalangi-doughnut"></canvas></div>
+          </div>
+        </div>
+        <!-- COVERAGE GAUGE + WATERFALL -->
+        <div class="grid-2" style="margin-bottom:16px">
+          <div class="card">
+            <div class="card-hd"><div class="card-title"><span class="ci">⚖️</span> Coverage Ratio</div></div>
+            <div class="gauge-wrap">
+              <canvas id="c-gauge" width="240" height="130"></canvas>
+              <div class="gauge-label" id="gauge-label">0%</div>
+              <div class="gauge-sub" id="gauge-sub">Dana Ready + AR vs Payroll</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><div class="card-title"><span class="ci">💧</span> Waterfall Dana</div></div>
+            <div id="waterfall-wrap" class="scrollable"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ POSISI DANA ══ -->
+      <div class="page" id="page-dana">
+        <div class="page-hd">
+          <div><h2>🏦 Posisi Dana</h2><p>Saldo rekening dan sumber dana yang tersedia</p></div>
+          <div class="page-hd-right admin-only">
+            <button class="btn primary sm" onclick="goPage('dana-input')">✏️ Update Dana</button>
+          </div>
+        </div>
+        <div class="dana-total-strip">
+          <div><div class="dana-total-lbl">Total Dana Tersedia</div>
+            <div class="dana-total-val" id="dana-total-strip-val">—</div></div>
+          <div><div class="dana-total-lbl">Dana Ready (Payroll)</div>
+            <div class="dana-total-val" id="dana-ready-strip-val" style="color:#fff">—</div></div>
+          <div><div class="dana-total-lbl">Update Terakhir</div>
+            <div style="color:rgba(255,255,255,.7);font-size:13px" id="dana-last-update">—</div></div>
+        </div>
+        <div class="saldo-grid" id="saldo-cards"></div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hd"><div class="card-title"><span class="ci">🍩</span> Komposisi Dana</div></div>
+            <div class="chart-wrap tall"><canvas id="c-dana-pie"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><div class="card-title"><span class="ci">📊</span> Dana per Sumber</div></div>
+            <div class="chart-wrap tall"><canvas id="c-dana-bar2"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ MONITORING PAYROLL ══ -->
+      <div class="page" id="page-payroll">
+        <div class="page-hd">
+          <div><h2>💼 Monitoring Payroll</h2><p>Data lengkap payroll — filter, cari, dan export</p></div>
+          <div class="page-hd-right">
+            <button class="btn sm" style="background:#1D6F42;color:#fff;border-color:#1D6F42" onclick="exportExcel()">⬇ Excel</button>
+          </div>
+        </div>
+        <div class="filter-bar">
+          <div class="fld"><label>Cut Off</label>
+            <select id="p-cutoff" onchange="renderPayroll()">
+              <option value="">Semua</option>
+              <option value="15Apr-14Mei">15 Apr – 14 Mei</option>
+              <option value="15Mei-14Jun" selected>15 Mei – 14 Jun</option>
+              <option value="15Jun-14Jul">15 Jun – 14 Jul</option>
+            </select>
+          </div>
+          <div class="fld"><label>Jadwal</label>
+            <select id="p-jadwal" onchange="renderPayroll()"><option value="">Semua</option>
+              <option>25-30-31</option><option>25-1</option><option>25-5</option><option>25-6</option>
+              <option>30-31-1</option><option>1-5</option><option>1-6</option></select>
+          </div>
+          <div class="fld"><label>BU</label>
+            <select id="p-bu" onchange="renderPayroll()"><option value="">Semua</option></select>
+          </div>
+          <div class="fld"><label>Area</label>
+            <select id="p-area" onchange="renderPayroll()"><option value="">Semua</option></select>
+          </div>
+          <div class="fld"><label>Nalangi</label>
+            <select id="p-nalangi" onchange="renderPayroll()">
+              <option value="">Semua</option><option value="NALANGI">Nalangi</option><option value="TIDAK">Tidak Nalangi</option>
+            </select>
+          </div>
+          <div class="fld"><label>Status</label>
+            <select id="p-status" onchange="renderPayroll()">
+              <option value="">Semua</option><option>Sudah Dibayar</option><option>Belum Dibayar</option>
+            </select>
+          </div>
+          <div class="fld"><label>Cari Site</label>
+            <input type="text" id="p-cari" placeholder="Nama site..." oninput="renderPayroll()" style="min-width:130px">
+          </div>
+          <button class="btn sm" onclick="resetPayrollFilter()">↺ Reset</button>
+        </div>
+        <div style="display:flex;gap:10px;margin-bottom:12px" id="pay-summary-chips"></div>
+        <div class="card" style="padding:0;overflow:hidden">
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr>
+                <th>Cut Off</th><th>Jadwal</th><th>BU</th><th>Nama Site</th><th>Area</th>
+                <th>Nalangi</th><th class="num">HC</th><th class="num">Nominal Payroll</th>
+                <th>Tgl Realisasi</th><th>Status</th><th class="admin-only">Aksi</th>
+              </tr></thead>
+              <tbody id="pay-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div style="margin-top:8px;font-size:11px;color:var(--text3)" id="pay-count"></div>
+      </div>
+
+      <!-- ══ ANALISIS JADWAL ══ -->
+      <div class="page" id="page-jadwal">
+        <div class="page-hd"><div><h2>📅 Analisis Jadwal Penggajian</h2>
+          <p>Total HC dan payroll per kode jadwal gaji</p></div></div>
+        <div class="filter-bar">
+          <div class="fld"><label>Cut Off</label>
+            <select id="j-cutoff" onchange="renderJadwal()"><option value="">Semua</option>
+              <option value="15Apr-14Mei">15 Apr – 14 Mei</option>
+              <option value="15Mei-14Jun" selected>15 Mei – 14 Jun</option>
+              <option value="15Jun-14Jul">15 Jun – 14 Jul</option></select>
+          </div>
+          <div class="fld"><label>BU</label>
+            <select id="j-bu" onchange="renderJadwal()"><option value="">Semua</option></select>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-bottom:16px">
+          <div class="card" style="grid-column:1/-1">
+            <div class="card-hd"><div class="card-title"><span class="ci">📊</span> Total Payroll per Jadwal</div></div>
+            <div class="chart-wrap xtal"><canvas id="c-jadwal-h"></canvas></div>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-bottom:16px">
+          <div class="card">
+            <div class="card-hd"><div class="card-title"><span class="ci">👥</span> HC per Jadwal</div></div>
+            <div class="chart-wrap"><canvas id="c-jadwal-hc"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><div class="card-title"><span class="ci">🏆</span> Ranking Jadwal</div></div>
+            <div class="scrollable" id="jadwal-ranking"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="margin-bottom:12px"><span class="ci">📋</span> Detail per Jadwal</div>
+          <div style="display:grid;grid-template-columns:120px 1fr 1fr 1fr 80px;gap:8px;padding:6px 0;
+              border-bottom:2px solid var(--border);font-size:10px;font-weight:700;
+              color:var(--text2);text-transform:uppercase;letter-spacing:.4px">
+            <span>Jadwal</span><span>Nalangi</span><span>Tidak Nalangi</span><span>Total</span><span>HC</span>
+          </div>
+          <div id="jadwal-detail-rows" class="scrollable"></div>
+        </div>
+      </div>
+
+      <!-- ══ KECUKUPAN DANA ══ -->
+      <div class="page" id="page-kecukupan">
+        <div class="page-hd"><div><h2>⚖️ Analisis Kecukupan Dana</h2>
+          <p>Dana Ready + AR Potensial vs Total Payroll</p></div>
+          <div class="page-hd-right">
+            <button class="btn sm admin-only" onclick="openArModal()">✏️ Update AR Potensial</button>
+          </div>
+        </div>
+        <div class="kpi-row" id="kec-kpi"></div>
+        <div class="grid-2" style="margin-bottom:16px">
+          <div class="card">
+            <div class="card-hd"><div class="card-title"><span class="ci">⚖️</span> Coverage Ratio Gauge</div></div>
+            <div class="gauge-wrap">
+              <canvas id="c-gauge2" width="260" height="140"></canvas>
+              <div class="gauge-label" id="gauge2-label">0%</div>
+              <div class="gauge-sub" id="gauge2-sub">Coverage Ratio</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><div class="card-title"><span class="ci">💧</span> Waterfall Dana vs Payroll</div></div>
+            <div id="waterfall2" class="scrollable"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-hd"><div class="card-title"><span class="ci">📊</span> Dana vs Payroll per BU</div></div>
+          <div class="chart-wrap tall"><canvas id="c-kec-bu"></canvas></div>
+        </div>
+      </div>
+
+      <!-- ══ EARLY WARNING ══ -->
+      <div class="page" id="page-warning">
+        <div class="page-hd"><div><h2>🔔 Early Warning System</h2>
+          <p>Alert otomatis berdasarkan kondisi dana dan payroll</p></div></div>
+        <div id="ew-alerts"></div>
+      </div>
+
+      <!-- ══ INSIGHT MANAGEMENT ══ -->
+      <div class="page" id="page-insight">
+        <div class="page-hd"><div><h2>💡 Insight Management</h2>
+          <p>Insight otomatis untuk decision support</p></div></div>
+        <div class="insight-grid" id="insight-cards"></div>
+        <div class="sec-divider"><div class="sd-line"></div><div class="sd-label">Rekomendasi Tindakan</div><div class="sd-line"></div></div>
+        <div id="rekomendasi-wrap"></div>
+      </div>
+
+      <!-- ══ INPUT DATA PAYROLL ══ -->
+      <div class="page admin-only" id="page-input">
+        <div class="page-hd"><div><h2>✏️ Input Data Payroll</h2><p>Tambah, edit, atau hapus data payroll site</p></div></div>
+        <div id="alrt-input" class="alert"></div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-title" style="margin-bottom:14px"><span class="ci">➕</span> Tambah Data Baru</div>
+          <div class="input-grid">
+            <div class="form-group"><label class="form-lbl">Cut Off Periode</label>
+              <select class="form-inp" id="i-cutoff">
+                <option value="15Apr-14Mei">15 Apr – 14 Mei</option>
+                <option value="15Mei-14Jun" selected>15 Mei – 14 Jun</option>
+                <option value="15Jun-14Jul">15 Jun – 14 Jul</option>
+              </select>
+            </div>
+            <div class="form-group"><label class="form-lbl">Jadwal Gaji</label>
+              <select class="form-inp" id="i-jadwal">
+                <option>25-30-31</option><option>25-1</option><option>25-5</option><option>25-6</option>
+                <option>30-31-1</option><option>1-5</option><option>1-6</option><option value="0">0 (Tidak ada)</option>
+              </select>
+            </div>
+            <div class="form-group"><label class="form-lbl">Business Unit</label>
+              <select class="form-inp" id="i-bu">
+                <option>SN</option><option>GSU</option><option>SNI</option><option>SIG</option><option>RCI</option><option>ION</option>
+              </select>
+            </div>
+            <div class="form-group" style="grid-column:1/-1"><label class="form-lbl">Nama Site</label>
+              <input class="form-inp" type="text" id="i-site" placeholder="Nama perusahaan / site">
+            </div>
+            <div class="form-group"><label class="form-lbl">Area</label>
+              <select class="form-inp" id="i-area-inp">
+                <option>JATIM</option><option>WEST</option><option>EAST</option><option>CENTRAL</option><option>JABAR</option><option>MAKASAR</option>
+              </select>
+            </div>
+            <div class="form-group"><label class="form-lbl">Nalangi</label>
+              <select class="form-inp" id="i-nalangi">
+                <option value="NALANGI">Nalangi</option><option value="TIDAK">Tidak Nalangi</option>
+              </select>
+            </div>
+            <div class="form-group"><label class="form-lbl">Head Count (HC)</label>
+              <input class="form-inp" type="number" id="i-hc" placeholder="0" min="0">
+            </div>
+            <div class="form-group"><label class="form-lbl">Nominal Payroll (Rp)</label>
+              <input class="form-inp" type="number" id="i-nominal" placeholder="0" min="0">
+            </div>
+            <div class="form-group"><label class="form-lbl">Status Payroll</label>
+              <select class="form-inp" id="i-status">
+                <option>Belum Dibayar</option><option>Sudah Dibayar</option>
+              </select>
+            </div>
+            <div class="form-group"><label class="form-lbl">Tanggal Realisasi</label>
+              <input class="form-inp" type="text" id="i-realisasi" placeholder="DD/MM/YYYY (opsional)">
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn primary" onclick="savePayroll()">💾 Simpan</button>
+            <button class="btn" onclick="clearPayrollForm()">↺ Reset</button>
+          </div>
+        </div>
+        <div class="card" style="padding:0;overflow:hidden">
+          <div style="padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+            <div class="card-title"><span class="ci">📋</span> Semua Data Payroll</div>
+            <input type="text" id="inp-cari-all" placeholder="🔍 Cari..." oninput="renderInputTable()"
+              style="padding:6px 10px;border:1.5px solid var(--border);border-radius:var(--radius);
+                font-size:12px;background:var(--surface);color:var(--text);width:200px;outline:none;font-family:var(--font)">
+          </div>
+          <div class="tbl-wrap">
+            <table><thead><tr>
+              <th>Cut Off</th><th>Jadwal</th><th>BU</th><th>Site</th><th>Area</th>
+              <th>Nalangi</th><th class="num">HC</th><th class="num">Nominal</th><th>Status</th><th>Aksi</th>
+            </tr></thead>
+            <tbody id="inp-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ INPUT DANA ══ -->
+      <div class="page admin-only" id="page-dana-input">
+        <div class="page-hd"><div><h2>💰 Update Posisi Dana</h2><p>Perbarui saldo rekening dan AR Potensial</p></div></div>
+        <div id="alrt-dana" class="alert"></div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-title" style="margin-bottom:16px"><span class="ci">🏦</span> Saldo Rekening</div>
+          <div class="input-grid">
+            <div class="form-group"><label class="form-lbl">SN-GSU</label>
+              <input class="form-inp" type="number" id="d-sn-gsu" placeholder="0">
+            </div>
+            <div class="form-group"><label class="form-lbl">SNI-SIG-RCI-ION</label>
+              <input class="form-inp" type="number" id="d-sni-sig" placeholder="0">
+            </div>
+            <div class="form-group"><label class="form-lbl">Cadangan Kas</label>
+              <input class="form-inp" type="number" id="d-cadangan" placeholder="0">
+            </div>
+            <div class="form-group"><label class="form-lbl">Dana Operasional</label>
+              <input class="form-inp" type="number" id="d-operasional" placeholder="0">
+            </div>
+            <div class="form-group"><label class="form-lbl">AR Potensial</label>
+              <input class="form-inp" type="number" id="d-ar" placeholder="0">
+            </div>
+            <div class="form-group"><label class="form-lbl">Tanggal Update</label>
+              <input class="form-inp" type="text" id="d-tgl" placeholder="DD/MM/YYYY">
+            </div>
+          </div>
+          <button class="btn primary" onclick="saveDana()">💾 Simpan Dana</button>
+        </div>
+      </div>
+
+      <!-- ══ SETTINGS ══ -->
+      <div class="page" id="page-settings">
+        <div class="page-hd"><div><h2>⚙️ Pengaturan</h2><p>Preferensi tampilan dan akun</p></div></div>
+        <div class="settings-grid">
+          <div class="setting-section">
+            <h3 style="font-family:var(--font-display);font-size:16px;margin-bottom:16px;color:var(--text)">👤 Profil</h3>
+            <div class="form-group"><label class="form-lbl">Nama</label>
+              <input class="form-inp" id="pref-nama" placeholder="Nama kamu">
+            </div>
+            <div class="form-group"><label class="form-lbl">Email</label>
+              <input class="form-inp" id="pref-email" placeholder="email@perusahaan.com" type="email">
+            </div>
+            <button class="btn primary sm" onclick="saveProfile()">💾 Simpan Profil</button>
+          </div>
+          <div class="setting-section">
+            <h3 style="font-family:var(--font-display);font-size:16px;margin-bottom:16px;color:var(--text)">🎨 Tampilan</h3>
+            <div class="setting-row">
+              <div><div style="font-size:13px">Mode Gelap</div></div>
+              <div class="toggle" id="toggle-dark" onclick="toggleTheme()"></div>
+            </div>
+            <div class="setting-row">
+              <div><div style="font-size:13px">Format Angka</div></div>
+              <select class="form-inp" id="num-format" onchange="renderAll()" style="min-width:auto;width:140px">
+                <option value="short">Singkat (45 M)</option>
+                <option value="full">Lengkap (Rp 45.000.000)</option>
+              </select>
+            </div>
+          </div>
+          <div class="setting-section">
+            <h3 style="font-family:var(--font-display);font-size:16px;margin-bottom:16px;color:var(--text)">🔐 Ubah Password</h3>
+            <div class="form-group"><label class="form-lbl">Password Lama</label>
+              <input class="form-inp" type="password" id="pw-lama">
+            </div>
+            <div class="form-group"><label class="form-lbl">Password Baru</label>
+              <input class="form-inp" type="password" id="pw-baru">
+            </div>
+            <div class="form-group"><label class="form-lbl">Konfirmasi</label>
+              <input class="form-inp" type="password" id="pw-konfirm">
+            </div>
+            <div id="alrt-pw" class="alert"></div>
+            <button class="btn primary sm" onclick="changePw()">🔒 Ganti Password</button>
+          </div>
+        </div>
+      </div>
+
+    </main><!-- /main -->
+  </div>
+</div><!-- /app-page -->
+
+<!-- ══ EDIT PAYROLL MODAL ══ -->
+<div class="modal-ov" id="edit-modal">
+  <div class="modal-box">
+    <h3>✏️ Edit Data Payroll</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="form-group"><label class="form-lbl">Jadwal</label>
+        <select class="form-inp" id="e-jadwal"><option>25-30-31</option><option>25-1</option><option>25-5</option><option>25-6</option><option>30-31-1</option><option>1-5</option><option>1-6</option></select>
+      </div>
+      <div class="form-group"><label class="form-lbl">BU</label>
+        <select class="form-inp" id="e-bu"><option>SN</option><option>GSU</option><option>SNI</option><option>SIG</option><option>RCI</option><option>ION</option></select>
+      </div>
+      <div class="form-group" style="grid-column:1/-1"><label class="form-lbl">Nama Site</label>
+        <input class="form-inp" type="text" id="e-site">
+      </div>
+      <div class="form-group"><label class="form-lbl">HC</label>
+        <input class="form-inp" type="number" id="e-hc" min="0">
+      </div>
+      <div class="form-group"><label class="form-lbl">Nominal (Rp)</label>
+        <input class="form-inp" type="number" id="e-nominal" min="0">
+      </div>
+      <div class="form-group"><label class="form-lbl">Status</label>
+        <select class="form-inp" id="e-status"><option>Belum Dibayar</option><option>Sudah Dibayar</option></select>
+      </div>
+      <div class="form-group"><label class="form-lbl">Tgl Realisasi</label>
+        <input class="form-inp" type="text" id="e-realisasi" placeholder="DD/MM/YYYY">
+      </div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeModal('edit-modal')">Batal</button>
+      <button class="btn primary" onclick="saveEdit()">💾 Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ AR POTENSIAL MODAL ══ -->
+<div class="modal-ov" id="ar-modal">
+  <div class="modal-box" style="max-width:380px">
+    <h3>💰 Update AR Potensial</h3>
+    <div class="form-group"><label class="form-lbl">AR Potensial (Rp)</label>
+      <input class="form-inp" type="number" id="ar-val" placeholder="0" min="0">
+    </div>
+    <div class="form-group"><label class="form-lbl">Keterangan</label>
+      <input class="form-inp" type="text" id="ar-ket" placeholder="Sumber AR, dll">
+    </div>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeModal('ar-modal')">Batal</button>
+      <button class="btn primary" onclick="saveAR()">✅ Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PPT MODAL ══ -->
+<div class="modal-ov" id="ppt-modal">
+  <div class="modal-box" style="max-width:460px">
+    <h3>🖥 Export Laporan PPT</h3>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:16px">Pilih slide yang ingin di-generate:</p>
+    <div style="background:var(--surface2);padding:10px 12px;border-radius:var(--radius);
+        margin-bottom:14px;border:1px solid var(--border);display:flex;gap:10px;flex-wrap:wrap">
+      <div class="fld"><label>Cut Off</label>
+        <select id="ppt-cutoff" style="padding:5px 8px;border:1.5px solid var(--border);border-radius:6px;font-size:12px;background:var(--surface);color:var(--text);outline:none;font-family:var(--font)">
+          <option value="">Semua</option>
+          <option value="15Apr-14Mei">15 Apr – 14 Mei</option>
+          <option value="15Mei-14Jun" selected>15 Mei – 14 Jun</option>
+          <option value="15Jun-14Jul">15 Jun – 14 Jul</option>
+        </select>
+      </div>
+    </div>
+    <div id="ppt-opts">
+      <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid var(--border);border-radius:var(--radius);cursor:pointer;transition:.15s;margin-bottom:8px" onmouseover="this.style.borderColor='#1B2D45'" onmouseout="this.style.borderColor=''">
+        <input type="checkbox" id="ps1" checked style="width:16px;height:16px;accent-color:var(--navy)">
+        <span style="font-size:18px">📊</span>
+        <div><div style="font-size:13px;font-weight:600">Cover & Executive Summary</div><div style="font-size:11px;color:var(--text3)">KPI utama, coverage ratio</div></div>
+      </label>
+      <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid var(--border);border-radius:var(--radius);cursor:pointer;transition:.15s;margin-bottom:8px" onmouseover="this.style.borderColor='#1B2D45'" onmouseout="this.style.borderColor=''">
+        <input type="checkbox" id="ps2" checked style="width:16px;height:16px;accent-color:var(--navy)">
+        <span style="font-size:18px">🏦</span>
+        <div><div style="font-size:13px;font-weight:600">Posisi Dana</div><div style="font-size:11px;color:var(--text3)">Saldo per sumber dana</div></div>
+      </label>
+      <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid var(--border);border-radius:var(--radius);cursor:pointer;transition:.15s;margin-bottom:8px" onmouseover="this.style.borderColor='#1B2D45'" onmouseout="this.style.borderColor=''">
+        <input type="checkbox" id="ps3" checked style="width:16px;height:16px;accent-color:var(--navy)">
+        <span style="font-size:18px">📅</span>
+        <div><div style="font-size:13px;font-weight:600">Analisis Jadwal</div><div style="font-size:11px;color:var(--text3)">Payroll per jadwal & BU</div></div>
+      </label>
+      <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid var(--border);border-radius:var(--radius);cursor:pointer;transition:.15s;margin-bottom:8px" onmouseover="this.style.borderColor='#1B2D45'" onmouseout="this.style.borderColor=''">
+        <input type="checkbox" id="ps4" checked style="width:16px;height:16px;accent-color:var(--navy)">
+        <span style="font-size:18px">⚖️</span>
+        <div><div style="font-size:13px;font-weight:600">Kecukupan Dana</div><div style="font-size:11px;color:var(--text3)">Waterfall, selisih, status</div></div>
+      </label>
+      <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid var(--border);border-radius:var(--radius);cursor:pointer;transition:.15s;margin-bottom:8px" onmouseover="this.style.borderColor='#1B2D45'" onmouseout="this.style.borderColor=''">
+        <input type="checkbox" id="ps5" style="width:16px;height:16px;accent-color:var(--navy)">
+        <span style="font-size:18px">💡</span>
+        <div><div style="font-size:13px;font-weight:600">Insight & Rekomendasi</div><div style="font-size:11px;color:var(--text3)">Top jadwal, BU, area</div></div>
+      </label>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
+      <div style="flex:1;font-size:12px;color:var(--text3)" id="ppt-status"></div>
+      <button class="btn" onclick="closeModal('ppt-modal')">Batal</button>
+      <button class="btn gold" onclick="generatePPT()" id="ppt-btn">🖥 Generate PPT</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+//  USERS & AUTH
+// ═══════════════════════════════════════
+const USERS=[
+  {username:'admin',password:'admin123',role:'admin',nama:'Administrator',email:'admin@treasury.co.id'},
+  {username:'viewer',password:'view123',role:'viewer',nama:'Viewer',email:'viewer@treasury.co.id'},
+];
+let currentUser=null, editIdx=-1;
+
+// ═══════════════════════════════════════
+//  POSISI DANA — default seed
+// ═══════════════════════════════════════
+let danaPos={
+  snGsu:    1_800_000_000,
+  sniSig:   2_500_000_000,
+  cadangan:   400_000_000,
+  operasional:350_000_000,
+  ar:         250_000_000,
+  tgl: '09/06/2026'
+};
+// Dana Ready = snGsu + sniSig (used for payroll)
+function getDanaReady(){ return danaPos.snGsu + danaPos.sniSig; }
+function getTotalDana(){ return danaPos.snGsu + danaPos.sniSig + danaPos.cadangan + danaPos.operasional; }
+
+// ═══════════════════════════════════════
+//  PAYROLL DATA
+// ═══════════════════════════════════════
+let payrollData = [
+  // Cut Off 15Mei-14Jun — Jadwal 25-30-31
+  {co:'15Mei-14Jun',jadwal:'25-30-31',bu:'SN',site:'PT Krakatau Steel – Cilegon',area:'WEST',nalangi:'TIDAK',hc:210,nominal:187_000_000,realisasi:'',status:'Belum Dibayar'},
+  {co:'15Mei-14Jun',jadwal:'25-30-31',bu:'GSU',site:'PT Chandra Asri – Cilegon',area:'WEST',nalangi:'NALANGI',hc:78,nominal:71_000_000,realisasi:'',status:'Belum Dibayar'},
+  {co:'15Mei-14Jun',jadwal:'25-30-31',bu:'SIG',site:'PT Astra Honda Motor – Karawang',area:'WEST',nalangi:'TIDAK',hc:320,nominal:295_000_000,realisasi:'',status:'Belum Dibayar'},
+  // 25-1
+  {co:'15Mei-14Jun',jadwal:'25-1',bu:'SIG',site:'PT Indocement – Citeureup',area:'WEST',nalangi:'TIDAK',hc:67,nominal:62_000_000,realisasi:'25/05/26',status:'Sudah Dibayar'},
+  {co:'15Mei-14Jun',jadwal:'25-1',bu:'SNI',site:'Petrokimia Gresik',area:'JATIM',nalangi:'NALANGI',hc:32,nominal:28_000_000,realisasi:'',status:'Belum Dibayar'},
+  // 25-5
+  {co:'15Mei-14Jun',jadwal:'25-5',bu:'GSU',site:'PT Toyota TMMIN – Karawang',area:'WEST',nalangi:'NALANGI',hc:145,nominal:132_000_000,realisasi:'25/05/26',status:'Sudah Dibayar'},
+  {co:'15Mei-14Jun',jadwal:'25-5',bu:'SIG',site:'PT Unilever Indonesia – Bekasi',area:'WEST',nalangi:'TIDAK',hc:98,nominal:88_000_000,realisasi:'',status:'Belum Dibayar'},
+  // 1-5
+  {co:'15Mei-14Jun',jadwal:'1-5',bu:'SN',site:'PT Pupuk Kaltim',area:'EAST',nalangi:'TIDAK',hc:134,nominal:121_000_000,realisasi:'01/06/26',status:'Sudah Dibayar'},
+  {co:'15Mei-14Jun',jadwal:'1-5',bu:'RCI',site:'PT PLN – Surabaya',area:'JATIM',nalangi:'NALANGI',hc:56,nominal:51_000_000,realisasi:'',status:'Belum Dibayar'},
+  // 1-6
+  {co:'15Mei-14Jun',jadwal:'1-6',bu:'RCI',site:'PT Holcim – Cilacap',area:'CENTRAL',nalangi:'NALANGI',hc:44,nominal:38_500_000,realisasi:'',status:'Belum Dibayar'},
+  {co:'15Mei-14Jun',jadwal:'1-6',bu:'GSU',site:'PT Semen Indonesia – Tuban',area:'JATIM',nalangi:'TIDAK',hc:89,nominal:45_000_000,realisasi:'',status:'Belum Dibayar'},
+  // 30-31-1
+  {co:'15Mei-14Jun',jadwal:'30-31-1',bu:'ION',site:'PT Samsung Electronics – Bekasi',area:'WEST',nalangi:'TIDAK',hc:250,nominal:230_000_000,realisasi:'',status:'Belum Dibayar'},
+  {co:'15Mei-14Jun',jadwal:'30-31-1',bu:'SIG',site:'PT LG Electronics – Tangerang',area:'WEST',nalangi:'NALANGI',hc:180,nominal:165_000_000,realisasi:'',status:'Belum Dibayar'},
+  // 25-6
+  {co:'15Mei-14Jun',jadwal:'25-6',bu:'SNI',site:'PT Pupuk Kujang – Cikampek',area:'WEST',nalangi:'NALANGI',hc:75,nominal:68_000_000,realisasi:'',status:'Belum Dibayar'},
+  {co:'15Mei-14Jun',jadwal:'25-6',bu:'SN',site:'PT Medco Energi – Sumatra',area:'EAST',nalangi:'TIDAK',hc:112,nominal:105_000_000,realisasi:'',status:'Belum Dibayar'},
+  // ── Previous cut off ──
+  {co:'15Apr-14Mei',jadwal:'25-30-31',bu:'SN',site:'PT Krakatau Steel – Cilegon',area:'WEST',nalangi:'TIDAK',hc:210,nominal:185_000_000,realisasi:'30/04/26',status:'Sudah Dibayar'},
+  {co:'15Apr-14Mei',jadwal:'25-1',bu:'SIG',site:'PT Indocement – Citeureup',area:'WEST',nalangi:'TIDAK',hc:67,nominal:61_500_000,realisasi:'25/04/26',status:'Sudah Dibayar'},
+  {co:'15Apr-14Mei',jadwal:'1-5',bu:'GSU',site:'PT Toyota TMMIN – Karawang',area:'WEST',nalangi:'NALANGI',hc:145,nominal:130_000_000,realisasi:'01/05/26',status:'Sudah Dibayar'},
+  {co:'15Apr-14Mei',jadwal:'30-31-1',bu:'ION',site:'PT Samsung Electronics – Bekasi',area:'WEST',nalangi:'TIDAK',hc:250,nominal:228_000_000,realisasi:'31/04/26',status:'Sudah Dibayar'},
+  // Next cut off
+  {co:'15Jun-14Jul',jadwal:'25-30-31',bu:'SIG',site:'PT Ciputra Group – Jakarta',area:'WEST',nalangi:'TIDAK',hc:185,nominal:172_000_000,realisasi:'',status:'Belum Dibayar'},
+  {co:'15Jun-14Jul',jadwal:'1-5',bu:'RCI',site:'PT Bukit Asam – Palembang',area:'EAST',nalangi:'NALANGI',hc:98,nominal:91_000_000,realisasi:'',status:'Belum Dibayar'},
+];
+
+let charts={}, isDark=false;
+
+const JADWAL_CODES=['25-30-31','25-1','25-5','25-6','30-31-1','1-5','1-6'];
+const DANA_COLORS=['#0D1B2A','#C9A84C','#1D7A6B','#2E4D6B','#B7660A'];
+const BU_COLORS=['#0D1B2A','#1D7A6B','#C9A84C','#2E4D6B','#B7660A','#1a5276'];
+const CHART_PALETTE=['#0D1B2A','#1D7A6B','#C9A84C','#2563ab','#B7660A','#7c3aed','#C0392B'];
+
+// ═══════════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════════
+function g(id){return document.getElementById(id)}
+function val(id){return g(id)?g(id).value:''}
+
+function fmt(n){
+  const nf=g('num-format'); const mode=nf?nf.value:'short';
+  if(mode==='full') return 'Rp '+Math.round(n).toLocaleString('id-ID');
+  if(n>=1e12) return 'Rp '+(n/1e12).toFixed(1)+' T';
+  if(n>=1e9)  return 'Rp '+(n/1e9).toFixed(2)+' M';
+  if(n>=1e6)  return 'Rp '+(n/1e6).toFixed(0)+' Jt';
+  return 'Rp '+Math.round(n).toLocaleString('id-ID');
+}
+function fmtFull(n){return 'Rp '+Math.round(n).toLocaleString('id-ID')}
+function fmtShort(n){
+  if(n>=1e9) return 'Rp '+(n/1e9).toFixed(2)+' M';
+  if(n>=1e6) return 'Rp '+(n/1e6).toFixed(0)+' Jt';
+  return 'Rp '+Math.round(n).toLocaleString('id-ID');
+}
+
+function mkChart(id,type,labels,datasets,extraOpts={}){
+  if(charts[id]){charts[id].destroy();delete charts[id];}
+  const el=g(id); if(!el) return;
+  const tick={color:isDark?'#8EA3BE':'#4A6080',font:{size:10,family:'Inter'}};
+  charts[id]=new Chart(el,{type,data:{labels,datasets},options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{
+      legend:{labels:{color:isDark?'#8EA3BE':'#4A6080',font:{size:11,family:'Inter'},boxWidth:12}},
+      tooltip:{callbacks:{label:ctx=>{const v=ctx.parsed.y??ctx.parsed;return typeof v==='number'?fmtShort(v):''+v}}}
+    },
+    scales:(type==='bar'||type==='line')?{
+      x:{ticks:tick,grid:{color:isDark?'#2E4D6B':'#DDE3EC'}},
+      y:{ticks:{...tick,callback:v=>fmtShort(v)},grid:{color:isDark?'#2E4D6B':'#DDE3EC'}}
+    }:{},
+    ...extraOpts
+  }});
+}
+
+function getFiltered(coSel,jadwalSel,buSel,areaSel,nalangiSel,statusSel,cari){
+  return payrollData.filter(r=>
+    (!coSel||r.co===coSel)&&
+    (!jadwalSel||r.jadwal===jadwalSel)&&
+    (!buSel||r.bu===buSel)&&
+    (!areaSel||r.area===areaSel)&&
+    (!nalangiSel||r.nalangi===nalangiSel)&&
+    (!statusSel||r.status===statusSel)&&
+    (!cari||r.site.toLowerCase().includes(cari.toLowerCase()))
+  );
+}
+
+// ═══════════════════════════════════════
+//  AUTH
+// ═══════════════════════════════════════
+function doLogin(){
+  const u=val('inp-user').trim(), p=val('inp-pass');
+  const found=USERS.find(x=>x.username===u&&x.password===p);
+  if(!found){g('login-err').style.display='block';return;}
+  currentUser=found;
+  g('login-err').style.display='none';
+  g('login-page').style.display='none';
+  g('app-page').style.display='flex';
+  g('user-pill').textContent='👤 '+found.nama;
+  const isAdmin=found.role==='admin';
+  document.querySelectorAll('.admin-only').forEach(el=>el.style.display=isAdmin?'':'none');
+  g('pref-nama').value=found.nama; g('pref-email').value=found.email;
+  populateSelects(); loadDanaInputs();
+  g('sum-period').textContent=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  renderAll();
+}
+g('inp-pass').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
+g('inp-user').addEventListener('keydown',e=>{if(e.key==='Enter')g('inp-pass').focus()});
+
+function doLogout(){
+  currentUser=null;
+  g('app-page').style.display='none';
+  g('login-page').style.display='flex';
+  g('inp-user').value=''; g('inp-pass').value='';
+  Object.values(charts).forEach(c=>c&&c.destroy&&c.destroy()); charts={};
+}
+
+// ═══════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════
+function goPage(p){
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
+  const pg=g('page-'+p), nv=g('nav-'+p);
+  if(pg) pg.classList.add('active');
+  if(nv) nv.classList.add('active');
+  const renders={
+    summary:renderAll, dana:renderDana, payroll:renderPayroll,
+    jadwal:renderJadwal, kecukupan:renderKecukupan,
+    warning:renderWarning, insight:renderInsight,
+    input:renderInputTable, 'dana-input':()=>{},
+    settings:()=>{}
+  };
+  if(renders[p]) setTimeout(()=>renders[p](),30);
+}
+
+function toggleNav(){
+  g('sidenav').classList.toggle('collapsed');
+  g('main-content').classList.toggle('wide');
+}
+
+function toggleTheme(){
+  isDark=!isDark;
+  document.documentElement.setAttribute('data-theme',isDark?'dark':'light');
+  g('theme-btn').textContent=isDark?'☀️':'🌙';
+  const td=g('toggle-dark'); if(td) td.classList.toggle('on',isDark);
+  setTimeout(()=>renderAll(),80);
+}
+
+function resetFilters(){
+  ['f-bu','f-area','f-jadwal'].forEach(id=>{const el=g(id);if(el)el.value=''});
+  g('f-cutoff').value='15Mei-14Jun'; renderAll();
+}
+function resetPayrollFilter(){
+  ['p-bu','p-area','p-jadwal','p-nalangi','p-status'].forEach(id=>{const el=g(id);if(el)el.value=''});
+  g('p-cutoff').value='15Mei-14Jun'; g('p-cari').value=''; renderPayroll();
+}
+
+// ═══════════════════════════════════════
+//  POPULATE SELECTS
+// ═══════════════════════════════════════
+function populateSelects(){
+  const bus=[...new Set(payrollData.map(r=>r.bu))].sort();
+  const areas=[...new Set(payrollData.map(r=>r.area))].sort();
+  ['f-bu','p-bu','j-bu'].forEach(id=>{
+    const el=g(id); if(!el) return;
+    while(el.options.length>1) el.remove(1);
+    bus.forEach(b=>{const o=document.createElement('option');o.value=b;o.textContent=b;el.appendChild(o)});
+  });
+  ['f-area','p-area'].forEach(id=>{
+    const el=g(id); if(!el) return;
+    while(el.options.length>1) el.remove(1);
+    areas.forEach(a=>{const o=document.createElement('option');o.value=a;o.textContent=a;el.appendChild(o)});
+  });
+  const pptBu=g('ppt-bu');
+  if(pptBu){
+    while(pptBu.options.length>1) pptBu.remove(1);
+    bus.forEach(b=>{const o=document.createElement('option');o.value=b;o.textContent=b;pptBu.appendChild(o)});
+  }
+}
+
+// ═══════════════════════════════════════
+//  RENDER ALL (EXECUTIVE SUMMARY)
+// ═══════════════════════════════════════
+function renderAll(){
+  const co=val('f-cutoff'), jd=val('f-jadwal'), bu=val('f-bu'), ar=val('f-area');
+  const d=getFiltered(co,jd,bu,ar,'','','');
+  renderKPI(d); renderSummaryCharts(d); renderGauge('c-gauge','gauge-label','gauge-sub',d);
+  renderWaterfall('waterfall-wrap',d);
+  checkWarnings(d);
+}
+
+function renderKPI(d){
+  const totalPayroll=d.reduce((a,r)=>a+r.nominal,0);
+  const sudahBayar=d.filter(r=>r.status==='Sudah Dibayar').reduce((a,r)=>a+r.nominal,0);
+  const belumBayar=d.filter(r=>r.status==='Belum Dibayar').reduce((a,r)=>a+r.nominal,0);
+  const nalangiAmt=d.filter(r=>r.nalangi==='NALANGI').reduce((a,r)=>a+r.nominal,0);
+  const danaReady=getDanaReady();
+  const ar=danaPos.ar;
+  const selisih=(danaReady+ar)-totalPayroll;
+  const coverage=totalPayroll>0?((danaReady+ar)/totalPayroll*100):0;
+  const hc=d.reduce((a,r)=>a+r.hc,0);
+  const relPct=d.length?Math.round(d.filter(r=>r.status==='Sudah Dibayar').length/d.length*100):0;
+
+  g('kpi-row').innerHTML=`
+    <div class="kpi gold">
+      <div class="kpi-lbl">Dana Ready</div>
+      <div class="kpi-val">${fmt(danaReady)}</div>
+      <div class="kpi-sub">SN-GSU + SNI-SIG-RCI-ION</div>
+    </div>
+    <div class="kpi teal">
+      <div class="kpi-lbl">Total Payroll</div>
+      <div class="kpi-val">${fmt(totalPayroll)}</div>
+      <div class="kpi-sub">HC: ${hc.toLocaleString('id-ID')}</div>
+    </div>
+    <div class="kpi amber">
+      <div class="kpi-lbl">AR Potensial</div>
+      <div class="kpi-val">${fmt(ar)}</div>
+      <div class="kpi-sub">Input manual</div>
+    </div>
+    <div class="kpi ${selisih>=0?'green':'red'}">
+      <div class="kpi-lbl">Selisih Dana</div>
+      <div class="kpi-val">${fmt(Math.abs(selisih))}</div>
+      <span class="kpi-badge ${selisih>=0?'badge-surplus':'badge-defisit'}">${selisih>=0?'✅ SURPLUS':'⚠️ DEFISIT'}</span>
+    </div>
+    <div class="kpi navy">
+      <div class="kpi-lbl">Coverage Ratio</div>
+      <div class="kpi-val">${coverage.toFixed(1)}%</div>
+      <span class="kpi-badge ${coverage>=100?'badge-surplus':coverage>=80?'badge-warning':'badge-defisit'}">${coverage>=100?'Cukup':coverage>=80?'Perlu Pantau':'Perlu Top-Up'}</span>
+    </div>
+    <div class="kpi ${belumBayar>0?'amber':'green'}">
+      <div class="kpi-lbl">Belum Dibayar</div>
+      <div class="kpi-val">${fmt(belumBayar)}</div>
+      <div class="kpi-sub">${d.filter(r=>r.status==='Belum Dibayar').length} transaksi · ${100-relPct}%</div>
+    </div>`;
+}
+
+function renderSummaryCharts(d){
+  // Dana donut
+  const danaLabels=['SN-GSU','SNI-SIG-RCI-ION','Cadangan Kas','Operasional'];
+  const danaVals=[danaPos.snGsu,danaPos.sniSig,danaPos.cadangan,danaPos.operasional];
+  mkChart('c-dana-donut','doughnut',danaLabels,[{data:danaVals,backgroundColor:DANA_COLORS,borderWidth:0}],
+    {plugins:{legend:{position:'right',labels:{color:isDark?'#8EA3BE':'#4A6080',font:{size:10,family:'Inter'},boxWidth:12}}}});
+
+  // Jadwal bar
+  const jMap={}; JADWAL_CODES.forEach(j=>jMap[j]={nal:0,tdk:0});
+  d.forEach(r=>{if(!jMap[r.jadwal])jMap[r.jadwal]={nal:0,tdk:0};
+    if(r.nalangi==='NALANGI')jMap[r.jadwal].nal+=r.nominal; else jMap[r.jadwal].tdk+=r.nominal;});
+  const jK=JADWAL_CODES.filter(j=>jMap[j]&&(jMap[j].nal+jMap[j].tdk)>0);
+  mkChart('c-jadwal-bar','bar',jK,[
+    {label:'Nalangi',data:jK.map(j=>jMap[j].nal),backgroundColor:'#1B2D4588',borderColor:'#0D1B2A',borderWidth:1.5,borderRadius:4},
+    {label:'Tidak Nalangi',data:jK.map(j=>jMap[j].tdk),backgroundColor:'#1D7A6B88',borderColor:'#1D7A6B',borderWidth:1.5,borderRadius:4}
+  ],{scales:{x:{stacked:true,ticks:{color:isDark?'#8EA3BE':'#4A6080',font:{size:10,family:'Inter'}},grid:{color:isDark?'#2E4D6B':'#DDE3EC'}},
+    y:{stacked:true,ticks:{callback:v=>fmtShort(v),color:isDark?'#8EA3BE':'#4A6080',font:{size:10,family:'Inter'}},grid:{color:isDark?'#2E4D6B':'#DDE3EC'}}}});
+
+  // BU bar
+  const buMap={};
+  d.forEach(r=>{if(!buMap[r.bu])buMap[r.bu]=0;buMap[r.bu]+=r.nominal;});
+  const buK=Object.keys(buMap).sort((a,b)=>buMap[b]-buMap[a]);
+  mkChart('c-bu-bar','bar',buK,[{label:'Payroll',data:buK.map(b=>buMap[b]),
+    backgroundColor:BU_COLORS.slice(0,buK.length).map(c=>c+'99'),
+    borderColor:BU_COLORS.slice(0,buK.length),borderWidth:1.5,borderRadius:4}]);
+
+  // Nalangi doughnut
+  const nalAmt=d.filter(r=>r.nalangi==='NALANGI').reduce((a,r)=>a+r.nominal,0);
+  const tdkAmt=d.filter(r=>r.nalangi==='TIDAK').reduce((a,r)=>a+r.nominal,0);
+  mkChart('c-nalangi-doughnut','doughnut',['Nalangi','Tidak Nalangi'],[{data:[nalAmt,tdkAmt],
+    backgroundColor:['#0D1B2A','#1D7A6B'],borderWidth:0}],
+    {plugins:{legend:{position:'bottom',labels:{color:isDark?'#8EA3BE':'#4A6080',font:{size:11,family:'Inter'},boxWidth:12}}}});
+}
+
+function renderGauge(canvasId,labelId,subId,d){
+  const totalPayroll=d.reduce((a,r)=>a+r.nominal,0);
+  const danaReady=getDanaReady(); const ar=danaPos.ar;
+  const coverage=totalPayroll>0?Math.min((danaReady+ar)/totalPayroll*100,150):100;
+  const el=g(canvasId); if(!el) return;
+  const ctx=el.getContext('2d');
+  const W=el.width, H=el.height;
+  ctx.clearRect(0,0,W,H);
+  const cx=W/2, cy=H-14, r=Math.min(W,H*1.8)*0.42;
+  const start=Math.PI, end=0;
+  // track
+  ctx.beginPath(); ctx.arc(cx,cy,r,start,end);
+  ctx.lineWidth=16; ctx.strokeStyle=isDark?'#2E4D6B':'#DDE3EC'; ctx.stroke();
+  // fill
+  const pct=Math.min(coverage/100,1);
+  const fillColor=coverage>=100?'#1D7A6B':coverage>=80?'#C9A84C':'#C0392B';
+  ctx.beginPath(); ctx.arc(cx,cy,r,start,start+pct*Math.PI);
+  ctx.lineWidth=16; ctx.strokeStyle=fillColor;
+  ctx.lineCap='round'; ctx.stroke();
+  // ticks
+  [0,25,50,75,100].forEach(v=>{
+    const angle=Math.PI+(v/100)*Math.PI;
+    const x1=cx+Math.cos(angle)*(r-22), y1=cy+Math.sin(angle)*(r-22);
+    const x2=cx+Math.cos(angle)*(r-10), y2=cy+Math.sin(angle)*(r-10);
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2);
+    ctx.lineWidth=1.5; ctx.strokeStyle=isDark?'#4A6080':'#8EA3BE'; ctx.stroke();
+    ctx.fillStyle=isDark?'#8EA3BE':'#4A6080'; ctx.font='9px Inter'; ctx.textAlign='center';
+    const tx=cx+Math.cos(angle)*(r-32), ty=cy+Math.sin(angle)*(r-32)+4;
+    ctx.fillText(v+'%',tx,ty);
+  });
+  if(g(labelId)) g(labelId).textContent=Math.min(coverage,999.9).toFixed(1)+'%';
+  if(g(subId)){
+    const sel=(danaReady+ar)-totalPayroll;
+    g(subId).innerHTML=`<span style="color:${sel>=0?'var(--green)':'var(--red)'};font-weight:600">
+      ${sel>=0?'✅ Surplus':'⚠️ Defisit'}: ${fmtShort(Math.abs(sel))}</span>`;
+  }
+}
+
+function renderWaterfall(wrapId,d){
+  const totalPayroll=d.reduce((a,r)=>a+r.nominal,0);
+  const danaReady=getDanaReady(); const ar=danaPos.ar;
+  const selisih=(danaReady+ar)-totalPayroll;
+  const rows=[
+    {label:'Dana Ready',val:danaReady,type:'pos'},
+    {label:'AR Potensial',val:ar,type:'pos'},
+    {label:'Total Payroll',val:-totalPayroll,type:'neg'},
+    {label:'Selisih',val:selisih,type:selisih>=0?'total-pos':'total-neg'},
+  ];
+  const maxAbs=Math.max(...rows.map(r=>Math.abs(r.val)));
+  g(wrapId).innerHTML=rows.map(r=>{
+    const pct=maxAbs>0?Math.abs(r.val)/maxAbs*100:0;
+    const colMap={pos:'var(--teal)',neg:'var(--red)','total-pos':'var(--green)','total-neg':'var(--red)'};
+    const isTotal=r.type.startsWith('total');
+    return `<div class="waterfall-row" style="${isTotal?'border-top:2px solid var(--border);margin-top:4px;padding-top:10px':''}">
+      <span style="color:var(--text2)">${r.label}</span>
+      <div style="display:flex;align-items:center;gap:6px">
+        <div class="prog-wrap" style="height:10px">
+          <div class="prog-fill" style="width:${pct}%;background:${colMap[r.type]}"></div>
+        </div>
+      </div>
+      <span style="font-weight:${isTotal?700:500};color:${colMap[r.type]};text-align:right">
+        ${r.val<0?'-':''}${fmtShort(Math.abs(r.val))}
+      </span>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════
+//  POSISI DANA PAGE
+// ═══════════════════════════════════════
+function renderDana(){
+  const td=getTotalDana(), dr=getDanaReady();
+  if(g('dana-total-strip-val')) g('dana-total-strip-val').textContent=fmtShort(td);
+  if(g('dana-ready-strip-val')) g('dana-ready-strip-val').textContent=fmtShort(dr);
+  if(g('dana-last-update')) g('dana-last-update').textContent=danaPos.tgl||'—';
+
+  const saldoItems=[
+    {lbl:'SN-GSU',val:danaPos.snGsu,color:'#0D1B2A',sub:'Rekening SN & GSU'},
+    {lbl:'SNI-SIG-RCI-ION',val:danaPos.sniSig,color:'#1D7A6B',sub:'Rekening SNI, SIG, RCI, ION'},
+    {lbl:'Cadangan Kas',val:danaPos.cadangan,color:'#C9A84C',sub:'Dana cadangan'},
+    {lbl:'Dana Operasional',val:danaPos.operasional,color:'#2E4D6B',sub:'Kebutuhan operasional'},
+    {lbl:'AR Potensial',val:danaPos.ar,color:'#B7660A',sub:'Piutang potensial'},
+    {lbl:'Dana Ready',val:dr,color:'#1A6B3A',sub:'SN-GSU + SNI-SIG-RCI-ION'},
+  ];
+  g('saldo-cards').innerHTML=saldoItems.map(s=>`
+    <div class="saldo-card" style="--sc-color:${s.color}">
+      <div class="saldo-card-lbl">${s.lbl}</div>
+      <div class="saldo-card-val">${fmtFull(s.val)}</div>
+      <div class="saldo-card-sub">${s.sub}</div>
+    </div>`).join('');
+
+  const labels=['SN-GSU','SNI-SIG-RCI-ION','Cadangan Kas','Operasional'];
+  const vals=[danaPos.snGsu,danaPos.sniSig,danaPos.cadangan,danaPos.operasional];
+  mkChart('c-dana-pie','doughnut',labels,[{data:vals,backgroundColor:DANA_COLORS,borderWidth:0}],
+    {plugins:{legend:{position:'right',labels:{color:isDark?'#8EA3BE':'#4A6080',font:{size:11,family:'Inter'},boxWidth:12}}}});
+  mkChart('c-dana-bar2','bar',labels,[{label:'Saldo',data:vals,
+    backgroundColor:DANA_COLORS.map(c=>c+'BB'),borderColor:DANA_COLORS,borderWidth:2,borderRadius:6}]);
+}
+
+// ═══════════════════════════════════════
+//  MONITORING PAYROLL
+// ═══════════════════════════════════════
+function renderPayroll(){
+  const d=getFiltered(val('p-cutoff'),val('p-jadwal'),val('p-bu'),val('p-area'),val('p-nalangi'),val('p-status'),val('p-cari'));
+  const totalG=d.reduce((a,r)=>a+r.nominal,0);
+  const bayar=d.filter(r=>r.status==='Sudah Dibayar').length;
+  const hc=d.reduce((a,r)=>a+r.hc,0);
+  g('pay-summary-chips').innerHTML=`
+    <div style="background:var(--navy);color:#fff;padding:6px 14px;border-radius:var(--radius);font-size:12px;font-weight:600">Total: ${fmt(totalG)}</div>
+    <div style="background:var(--teal-pale);color:var(--teal);padding:6px 14px;border-radius:var(--radius);font-size:12px;font-weight:600;border:1px solid rgba(29,122,107,.2)">HC: ${hc.toLocaleString('id-ID')}</div>
+    <div style="background:var(--green-light);color:var(--green);padding:6px 14px;border-radius:var(--radius);font-size:12px;font-weight:600;border:1px solid rgba(26,107,58,.2)">Bayar: ${bayar}/${d.length}</div>
+    <div style="background:var(--amber-light);color:var(--amber);padding:6px 14px;border-radius:var(--radius);font-size:12px;font-weight:600;border:1px solid rgba(183,102,10,.2)">Pending: ${d.length-bayar}</div>`;
+  const isAdmin=currentUser&&currentUser.role==='admin';
+  g('pay-tbody').innerHTML=d.length?d.map(r=>{
+    const ri=payrollData.indexOf(r);
+    return `<tr>
+      <td style="font-size:10px;color:var(--text3)">${r.co}</td>
+      <td><span style="font-weight:700;color:var(--navy)">${r.jadwal}</span></td>
+      <td><span style="font-size:10px;font-weight:700;color:var(--teal)">${r.bu}</span></td>
+      <td title="${r.site}">${r.site}</td>
+      <td style="color:var(--text2)">${r.area}</td>
+      <td><span class="badge ${r.nalangi==='NALANGI'?'b-nalangi':'b-tidak'}">${r.nalangi==='NALANGI'?'Nalangi':'Tidak'}</span></td>
+      <td class="num">${r.hc.toLocaleString('id-ID')}</td>
+      <td class="num" style="font-weight:600">${fmtFull(r.nominal)}</td>
+      <td style="color:var(--text2);font-size:11px">${r.realisasi||'—'}</td>
+      <td><span class="badge ${r.status==='Sudah Dibayar'?'b-done':'b-pending'}"><span class="dot"></span>${r.status}</span></td>
+      <td class="admin-only" style="display:${isAdmin?'':'none'}">
+        <button class="btn sm" onclick="openEdit(${ri})" style="padding:3px 8px;font-size:11px">✏️</button>
+        <button class="btn sm" onclick="hapus(${ri})" style="padding:3px 8px;font-size:11px;color:var(--red)">🗑</button>
+      </td>
+    </tr>`;
+  }).join(''):`<tr><td colspan="11"><div class="empty"><div class="ei">📭</div>Tidak ada data</div></td></tr>`;
+  g('pay-count').textContent=`Menampilkan ${d.length} dari ${payrollData.length} data`;
+}
+
+// ═══════════════════════════════════════
+//  ANALISIS JADWAL
+// ═══════════════════════════════════════
+function renderJadwal(){
+  const co=val('j-cutoff'), bu=val('j-bu');
+  const d=getFiltered(co,'',bu,'','','','');
+  const jMap={};
+  JADWAL_CODES.forEach(j=>jMap[j]={nal:0,tdk:0,hc:0,total:0});
+  d.forEach(r=>{
+    if(!jMap[r.jadwal])jMap[r.jadwal]={nal:0,tdk:0,hc:0,total:0};
+    jMap[r.jadwal].total+=r.nominal; jMap[r.jadwal].hc+=r.hc;
+    if(r.nalangi==='NALANGI') jMap[r.jadwal].nal+=r.nominal; else jMap[r.jadwal].tdk+=r.nominal;
+  });
+  const jK=JADWAL_CODES.filter(j=>jMap[j]&&jMap[j].total>0);
+  const sorted=[...jK].sort((a,b)=>jMap[b].total-jMap[a].total);
+  const totalAll=jK.reduce((a,j)=>a+jMap[j].total,0);
+
+  // Horizontal bar
+  mkChart('c-jadwal-h','bar',sorted,[
+    {label:'Nalangi',data:sorted.map(j=>jMap[j].nal),backgroundColor:'#0D1B2A88',borderColor:'#0D1B2A',borderWidth:1.5,borderRadius:4},
+    {label:'Tidak Nalangi',data:sorted.map(j=>jMap[j].tdk),backgroundColor:'#1D7A6B88',borderColor:'#1D7A6B',borderWidth:1.5,borderRadius:4}
+  ],{indexAxis:'y',scales:{
+    x:{stacked:true,ticks:{callback:v=>fmtShort(v),color:isDark?'#8EA3BE':'#4A6080',font:{size:10,family:'Inter'}},grid:{color:isDark?'#2E4D6B':'#DDE3EC'}},
+    y:{stacked:true,ticks:{color:isDark?'#8EA3BE':'#4A6080',font:{size:11,family:'Inter'}},grid:{color:isDark?'#2E4D6B':'#DDE3EC'}}
+  }});
+
+  // HC bar
+  mkChart('c-jadwal-hc','bar',jK,[{label:'HC',data:jK.map(j=>jMap[j].hc),
+    backgroundColor:'#2E4D6B88',borderColor:'#2E4D6B',borderWidth:1.5,borderRadius:4}]);
+
+  // Ranking
+  g('jadwal-ranking').innerHTML=sorted.map((j,i)=>{
+    const pct=totalAll>0?((jMap[j].total/totalAll)*100).toFixed(1):0;
+    const cls=i===0?'top1':i===1?'top2':i===2?'top3':'';
+    return `<div class="rank-row">
+      <div class="rank-num ${cls}">${i+1}</div>
+      <div style="flex:1"><div style="font-weight:700;font-size:12px">${j}</div>
+        <div style="font-size:10px;color:var(--text3)">HC: ${jMap[j].hc.toLocaleString('id-ID')}</div></div>
+      <div style="text-align:right">
+        <div style="font-weight:600;font-size:12px">${fmtShort(jMap[j].total)}</div>
+        <div style="font-size:10px;color:var(--text3)">${pct}%</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Detail rows
+  g('jadwal-detail-rows').innerHTML=JADWAL_CODES.filter(j=>jMap[j]&&jMap[j].total>0).map(j=>{
+    const v=jMap[j], pct=totalAll>0?((v.total/totalAll)*100).toFixed(1):0;
+    return `<div style="display:grid;grid-template-columns:120px 1fr 1fr 1fr 80px;gap:8px;
+        align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px">
+      <span style="font-weight:700;color:var(--navy)">${j}</span>
+      <span style="color:var(--navy)">${fmtShort(v.nal)}</span>
+      <span style="color:var(--teal)">${fmtShort(v.tdk)}</span>
+      <span style="font-weight:600">${fmtShort(v.total)}</span>
+      <span style="color:var(--text3)">${v.hc.toLocaleString('id-ID')}</span>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════
+//  KECUKUPAN DANA
+// ═══════════════════════════════════════
+function renderKecukupan(){
+  const co=val('f-cutoff')||'15Mei-14Jun';
+  const d=getFiltered(co,'','','','','','');
+  const totalPayroll=d.reduce((a,r)=>a+r.nominal,0);
+  const danaReady=getDanaReady(), ar=danaPos.ar;
+  const totalDana=danaReady+ar;
+  const selisih=totalDana-totalPayroll;
+  const coverage=totalPayroll>0?(totalDana/totalPayroll*100):100;
+
+  g('kec-kpi').innerHTML=`
+    <div class="kpi gold"><div class="kpi-lbl">Dana Ready</div><div class="kpi-val">${fmt(danaReady)}</div></div>
+    <div class="kpi amber"><div class="kpi-lbl">AR Potensial</div><div class="kpi-val">${fmt(ar)}</div></div>
+    <div class="kpi teal"><div class="kpi-lbl">Dana Ready + AR</div><div class="kpi-val">${fmt(totalDana)}</div></div>
+    <div class="kpi navy"><div class="kpi-lbl">Total Payroll</div><div class="kpi-val">${fmt(totalPayroll)}</div></div>
+    <div class="kpi ${selisih>=0?'green':'red'}">
+      <div class="kpi-lbl">Selisih</div><div class="kpi-val">${fmt(Math.abs(selisih))}</div>
+      <span class="kpi-badge ${selisih>=0?'badge-surplus':'badge-defisit'}">${selisih>=0?'SURPLUS':'DEFISIT'}</span>
+    </div>`;
+
+  renderGauge('c-gauge2','gauge2-label','gauge2-sub',d);
+  renderWaterfall('waterfall2',d);
+
+  // BU comparison
+  const buList=[...new Set(d.map(r=>r.bu))].sort();
+  const payrollBU=buList.map(b=>d.filter(r=>r.bu===b).reduce((a,r)=>a+r.nominal,0));
+  const danaBU=buList.map(_=>danaReady/buList.length); // simplified allocation
+  mkChart('c-kec-bu','bar',buList,[
+    {label:'Dana Alokasi (Est.)',data:danaBU,backgroundColor:'#C9A84C88',borderColor:'#C9A84C',borderWidth:2,borderRadius:4},
+    {label:'Total Payroll',data:payrollBU,backgroundColor:'#0D1B2A88',borderColor:'#0D1B2A',borderWidth:2,borderRadius:4}
+  ]);
+}
+
+// ═══════════════════════════════════════
+//  EARLY WARNING
+// ═══════════════════════════════════════
+function checkWarnings(d){
+  const badge=g('ew-badge');
+  const totalPayroll=d.reduce((a,r)=>a+r.nominal,0);
+  const danaReady=getDanaReady(), ar=danaPos.ar;
+  const selisih=(danaReady+ar)-totalPayroll;
+  const coverage=totalPayroll>0?((danaReady+ar)/totalPayroll*100):100;
+  const belum=d.filter(r=>r.status==='Belum Dibayar');
+  const buDefisit=[...new Set(belum.map(r=>r.bu))];
+  const hasAlerts=coverage<100||selisih<0||belum.length>0;
+  if(badge) badge.style.display=hasAlerts?'inline':'none';
+}
+
+function renderWarning(){
+  const co=val('f-cutoff')||'15Mei-14Jun';
+  const d=getFiltered(co,'','','','','','');
+  const totalPayroll=d.reduce((a,r)=>a+r.nominal,0);
+  const danaReady=getDanaReady(), ar=danaPos.ar;
+  const selisih=(danaReady+ar)-totalPayroll;
+  const coverage=totalPayroll>0?((danaReady+ar)/totalPayroll*100):100;
+  const belum=d.filter(r=>r.status==='Belum Dibayar');
+  const belumAmt=belum.reduce((a,r)=>a+r.nominal,0);
+  const buDefisit=[...new Set(belum.map(r=>r.bu))];
+
+  const alerts=[];
+  if(coverage<100) alerts.push({type:'danger',icon:'🚨',title:'Coverage Ratio di Bawah 100%',
+    msg:`Coverage saat ini ${coverage.toFixed(1)}%. Dana tidak mencukupi total payroll. Perlu top-up ${fmtShort(Math.abs(selisih))}.`});
+  else if(coverage<120) alerts.push({type:'warning',icon:'⚠️',title:'Coverage Ratio Mendekati Batas',
+    msg:`Coverage ${coverage.toFixed(1)}%. Masih aman, namun perlu dipantau. Buffer surplus: ${fmtShort(selisih)}.`});
+  else alerts.push({type:'ok',icon:'✅',title:'Dana Mencukupi',
+    msg:`Coverage ${coverage.toFixed(1)}%. Surplus: ${fmtShort(selisih)}. Dana ready untuk semua jadwal.`});
+
+  if(selisih<0) alerts.push({type:'danger',icon:'💸',title:'Selisih Dana Negatif',
+    msg:`Defisit: ${fmtShort(Math.abs(selisih))}. Perlu tambahan dana sebelum payroll dijalankan.`});
+
+  if(belum.length>0) alerts.push({type:'warning',icon:'⏰',title:`${belum.length} Payroll Belum Dibayar`,
+    msg:`Total ${fmtShort(belumAmt)} belum direlease. ${belum.length} transaksi pending di ${buDefisit.join(', ')}.`});
+
+  if(coverage<100) buDefisit.forEach(bu=>{
+    const amt=belum.filter(r=>r.bu===bu).reduce((a,r)=>a+r.nominal,0);
+    alerts.push({type:'warning',icon:'🏢',title:`BU ${bu} Butuh Top-Up`,
+      msg:`${fmtShort(amt)} belum ter-cover untuk BU ${bu}.`});
+  });
+
+  if(danaPos.ar>0) alerts.push({type:'info',icon:'📋',title:'AR Potensial Terdaftar',
+    msg:`AR Potensial ${fmtShort(danaPos.ar)} telah dimasukkan dalam perhitungan coverage. Pastikan AR dapat direalisasi tepat waktu.`});
+
+  g('ew-alerts').innerHTML=alerts.map(a=>`
+    <div class="alert-banner ${a.type}">
+      <span class="alert-ic">${a.icon}</span>
+      <div class="alert-body"><strong>${a.title}</strong>${a.msg}</div>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════
+//  INSIGHT MANAGEMENT
+// ═══════════════════════════════════════
+function renderInsight(){
+  const d=getFiltered('15Mei-14Jun','','','','','','');
+  const totalPayroll=d.reduce((a,r)=>a+r.nominal,0);
+  const danaReady=getDanaReady(), ar=danaPos.ar;
+  const selisih=(danaReady+ar)-totalPayroll;
+  const coverage=totalPayroll>0?((danaReady+ar)/totalPayroll*100):100;
+  const hcTotal=d.reduce((a,r)=>a+r.hc,0);
+  const bayarAmt=d.filter(r=>r.status==='Sudah Dibayar').reduce((a,r)=>a+r.nominal,0);
+  const relPct=totalPayroll>0?(bayarAmt/totalPayroll*100).toFixed(1):0;
+
+  // Top jadwal
+  const jMap={};
+  d.forEach(r=>{if(!jMap[r.jadwal])jMap[r.jadwal]=0;jMap[r.jadwal]+=r.nominal;});
+  const topJadwal=Object.entries(jMap).sort((a,b)=>b[1]-a[1])[0]||['—',0];
+
+  // Top area
+  const aMap={};
+  d.forEach(r=>{if(!aMap[r.area])aMap[r.area]=0;aMap[r.area]+=r.nominal;});
+  const topArea=Object.entries(aMap).sort((a,b)=>b[1]-a[1])[0]||['—',0];
+
+  // Top BU
+  const buMap={};
+  d.forEach(r=>{if(!buMap[r.bu])buMap[r.bu]=0;buMap[r.bu]+=r.nominal;});
+  const topBU=Object.entries(buMap).sort((a,b)=>b[1]-a[1])[0]||['—',0];
+
+  const arNeeded=selisih<0?Math.abs(selisih)-ar:0;
+
+  g('insight-cards').innerHTML=[
+    {icon:'💰',title:'Total Payroll',val:fmtShort(totalPayroll),desc:`HC: ${hcTotal.toLocaleString('id-ID')}`},
+    {icon:'✅',title:'Realisasi Payroll',val:relPct+'%',desc:`${fmtShort(bayarAmt)} sudah dibayar`},
+    {icon:'📅',title:'Jadwal Terbesar',val:topJadwal[0],desc:fmtShort(topJadwal[1])},
+    {icon:'🗺️',title:'Area Terbesar',val:topArea[0],desc:fmtShort(topArea[1])},
+    {icon:'🏢',title:'BU Terbesar',val:topBU[0],desc:fmtShort(topBU[1])},
+    {icon:'⚖️',title:'Coverage Ratio',val:coverage.toFixed(1)+'%',desc:selisih>=0?`Surplus ${fmtShort(selisih)}`:`Defisit ${fmtShort(Math.abs(selisih))}`},
+    {icon:selisih>=0?'🟢':'🔴',title:'Status Dana',val:selisih>=0?'SURPLUS':'DEFISIT',desc:fmtShort(Math.abs(selisih))},
+    {icon:'📋',title:'AR Potensial',val:fmtShort(ar),desc:'Input manual treasury'},
+  ].map(c=>`<div class="insight-card">
+    <div class="insight-icon">${c.icon}</div>
+    <div class="insight-title">${c.title}</div>
+    <div class="insight-val">${c.val}</div>
+    <div class="insight-desc">${c.desc}</div>
+  </div>`).join('');
+
+  // Rekomendasi
+  const recs=[];
+  if(selisih<0) recs.push({icon:'🚨',color:'var(--red)',title:'Segera Top-Up Dana',
+    body:`Dana defisit ${fmtShort(Math.abs(selisih))}. Lakukan transfer ke rekening penggajian minimal ${fmtShort(Math.abs(selisih)+50_000_000)} sebagai buffer.`});
+  if(arNeeded>0) recs.push({icon:'📞',color:'var(--amber)',title:'Percepat Realisasi AR',
+    body:`AR Potensial ${fmtShort(ar)} diperlukan untuk menutup defisit. Koordinasi dengan tim Collection untuk percepatan pencairan.`});
+  if(+relPct<50) recs.push({icon:'⚡',color:'var(--amber)',title:'Percepat Release Payroll',
+    body:`Baru ${relPct}% payroll yang sudah direlease. Pastikan semua jadwal berjalan sesuai timeline.`});
+  recs.push({icon:'📊',color:'var(--teal)',title:'Monitor Harian',
+    body:'Lakukan update posisi dana setiap pagi sebelum proses payroll berjalan. Pastikan saldo mencukupi semua jadwal hari tersebut.'});
+
+  g('rekomendasi-wrap').innerHTML=recs.map(r=>`
+    <div style="display:flex;gap:12px;padding:14px 16px;background:var(--surface);border:1px solid var(--border);
+        border-radius:var(--radius-lg);margin-bottom:10px;box-shadow:var(--shadow);border-left:4px solid ${r.color}">
+      <span style="font-size:20px">${r.icon}</span>
+      <div><div style="font-weight:700;font-size:13px;margin-bottom:4px;color:${r.color}">${r.title}</div>
+        <div style="font-size:12px;color:var(--text2);line-height:1.6">${r.body}</div></div>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════
+//  INPUT DATA
+// ═══════════════════════════════════════
+function renderInputTable(){
+  const q=val('inp-cari-all').toLowerCase();
+  const d=payrollData.filter(r=>!q||r.site.toLowerCase().includes(q)||r.bu.toLowerCase().includes(q));
+  g('inp-tbody').innerHTML=d.map((r,i)=>{
+    const ri=payrollData.indexOf(r);
+    return `<tr>
+      <td style="font-size:10px;color:var(--text3)">${r.co}</td>
+      <td style="font-weight:700">${r.jadwal}</td>
+      <td>${r.bu}</td><td>${r.site}</td><td>${r.area}</td>
+      <td><span class="badge ${r.nalangi==='NALANGI'?'b-nalangi':'b-tidak'}">${r.nalangi==='NALANGI'?'N':'TN'}</span></td>
+      <td class="num">${r.hc}</td><td class="num">${fmtFull(r.nominal)}</td>
+      <td><span class="badge ${r.status==='Sudah Dibayar'?'b-done':'b-pending'}" style="font-size:10px">${r.status}</span></td>
+      <td style="white-space:nowrap">
+        <button class="btn sm" onclick="openEdit(${ri})" style="padding:3px 8px;font-size:11px">✏️</button>
+        <button class="btn sm" onclick="hapus(${ri})" style="padding:3px 8px;font-size:11px;color:var(--red)">🗑</button>
+      </td>
+    </tr>`;
+  }).join('')||`<tr><td colspan="10"><div class="empty"><div class="ei">📭</div>Tidak ada data</div></td></tr>`;
+}
+
+function savePayroll(){
+  const site=val('i-site').trim();
+  if(!site){showAlert('alrt-input','Nama site wajib diisi','err');return;}
+  payrollData.push({co:val('i-cutoff'),jadwal:val('i-jadwal'),bu:val('i-bu'),
+    site,area:val('i-area-inp'),nalangi:val('i-nalangi'),
+    hc:+val('i-hc')||0,nominal:+val('i-nominal')||0,
+    realisasi:val('i-realisasi'),status:val('i-status')});
+  showAlert('alrt-input','Data berhasil disimpan ✓','ok');
+  clearPayrollForm(); renderInputTable(); populateSelects();
+}
+function clearPayrollForm(){
+  ['i-site','i-hc','i-nominal','i-realisasi'].forEach(id=>{const el=g(id);if(el)el.value=''});
+}
+
+function openEdit(idx){
+  editIdx=idx; const r=payrollData[idx];
+  g('e-jadwal').value=r.jadwal; g('e-bu').value=r.bu; g('e-site').value=r.site;
+  g('e-hc').value=r.hc; g('e-nominal').value=r.nominal;
+  g('e-status').value=r.status; g('e-realisasi').value=r.realisasi||'';
+  g('edit-modal').classList.add('open');
+}
+function saveEdit(){
+  if(editIdx<0) return;
+  const r=payrollData[editIdx];
+  r.jadwal=g('e-jadwal').value; r.bu=g('e-bu').value; r.site=g('e-site').value;
+  r.hc=+g('e-hc').value||0; r.nominal=+g('e-nominal').value||0;
+  r.status=g('e-status').value; r.realisasi=g('e-realisasi').value;
+  closeModal('edit-modal'); renderPayroll(); renderInputTable();
+}
+function hapus(idx){
+  if(!confirm('Hapus data "'+payrollData[idx].site+'"?')) return;
+  payrollData.splice(idx,1); renderPayroll(); renderInputTable(); renderAll();
+}
+
+// Dana input
+function loadDanaInputs(){
+  g('d-sn-gsu').value=danaPos.snGsu; g('d-sni-sig').value=danaPos.sniSig;
+  g('d-cadangan').value=danaPos.cadangan; g('d-operasional').value=danaPos.operasional;
+  g('d-ar').value=danaPos.ar;
+  g('d-tgl').value=danaPos.tgl;
+}
+function saveDana(){
+  danaPos.snGsu=+g('d-sn-gsu').value||0;
+  danaPos.sniSig=+g('d-sni-sig').value||0;
+  danaPos.cadangan=+g('d-cadangan').value||0;
+  danaPos.operasional=+g('d-operasional').value||0;
+  danaPos.ar=+g('d-ar').value||0;
+  danaPos.tgl=g('d-tgl').value;
+  showAlert('alrt-dana','Posisi dana berhasil diperbarui ✓','ok');
+  renderAll(); renderDana(); renderKecukupan();
+}
+
+function openArModal(){g('ar-val').value=danaPos.ar;g('ar-modal').classList.add('open');}
+function saveAR(){danaPos.ar=+g('ar-val').value||0;closeModal('ar-modal');renderAll();renderKecukupan();}
+
+// ═══════════════════════════════════════
+//  MODAL
+// ═══════════════════════════════════════
+function closeModal(id){g(id).classList.remove('open');editIdx=-1;}
+['edit-modal','ar-modal','ppt-modal'].forEach(id=>{
+  const el=g(id);
+  if(el) el.addEventListener('click',e=>{if(e.target===el)closeModal(id);});
+});
+
+// ═══════════════════════════════════════
+//  EXPORT EXCEL
+// ═══════════════════════════════════════
+function exportExcel(){
+  const d=getFiltered(val('p-cutoff'),val('p-jadwal'),val('p-bu'),val('p-area'),val('p-nalangi'),val('p-status'),val('p-cari'));
+  const rows=[['MONITORING PAYROLL — TREASURY DASHBOARD'],[''],
+    ['Cut Off','Jadwal','BU','Nama Site','Area','Nalangi','HC','Nominal Payroll','Tgl Realisasi','Status']];
+  d.forEach(r=>rows.push([r.co,r.jadwal,r.bu,r.site,r.area,r.nalangi,r.hc,r.nominal,r.realisasi||'-',r.status]));
+  rows.push(['']); rows.push(['TOTAL','','','','','',d.reduce((a,r)=>a+r.hc,0),d.reduce((a,r)=>a+r.nominal,0)]);
+  const ws=XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols']=[{wch:14},{wch:12},{wch:8},{wch:36},{wch:10},{wch:12},{wch:8},{wch:20},{wch:14},{wch:16}];
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Monitoring Payroll');
+  XLSX.writeFile(wb,`Payroll_Treasury_${new Date().toISOString().split('T')[0]}.xlsx`);
+}
+
+// ═══════════════════════════════════════
+//  PPT EXPORT
+// ═══════════════════════════════════════
+function openPptModal(){g('ppt-modal').classList.add('open');}
+
+async function generatePPT(){
+  const co=val('ppt-cutoff');
+  const d=getFiltered(co,'','','','','','');
+  if(!d.length){g('ppt-status').textContent='⚠️ Tidak ada data';return;}
+  const btn=g('ppt-btn'); btn.disabled=true; btn.textContent='⏳ Membuat...';
+  g('ppt-status').textContent='Memproses...';
+
+  try {
+    const pres=new PptxGenJS();
+    pres.layout='LAYOUT_16x9';
+    const W=10,H=5.625;
+    const NAVY='0D1B2A',NAVY2='1B2D45',GOLD='C9A84C',GOLD2='F0D080';
+    const TEAL='1D7A6B',WHITE='FFFFFF',GRAY='F0F4F8',MGRAY='8EA3BE';
+    const GREEN='1A6B3A',RED='C0392B',AMBER='B7660A';
+    const totalPayroll=d.reduce((a,r)=>a+r.nominal,0);
+    const danaReady=getDanaReady(), ar=danaPos.ar;
+    const selisih=(danaReady+ar)-totalPayroll;
+    const coverage=totalPayroll>0?((danaReady+ar)/totalPayroll*100):100;
+    const hc=d.reduce((a,r)=>a+r.hc,0);
+    const relPct=d.length?Math.round(d.filter(r=>r.status==='Sudah Dibayar').length/d.length*100):0;
+    function fp(n){if(n>=1e9)return 'Rp '+(n/1e9).toFixed(2)+' M';if(n>=1e6)return 'Rp '+(n/1e6).toFixed(0)+' Jt';return 'Rp '+Math.round(n).toLocaleString('id-ID');}
+    function mkSh(){return {type:'outer',color:'000000',blur:8,offset:2,angle:45,opacity:.15};}
+    const CO_LABELS={'':'Semua','15Apr-14Mei':'15 Apr – 14 Mei','15Mei-14Jun':'15 Mei – 14 Jun','15Jun-14Jul':'15 Jun – 14 Jul'};
+
+    // ── S1: Cover + KPI
+    if(g('ps1').checked){
+      const sl=pres.addSlide();
+      sl.background={color:NAVY};
+      sl.addShape(pres.shapes.RECTANGLE,{x:0,y:0,w:3.8,h:H,fill:{color:NAVY2}});
+      sl.addShape(pres.shapes.OVAL,{x:-0.5,y:-0.5,w:2.5,h:2.5,fill:{color:TEAL,transparency:80},line:{color:TEAL,transparency:80}});
+      sl.addShape(pres.shapes.OVAL,{x:2,y:3.5,w:2.8,h:2.8,fill:{color:GOLD,transparency:85},line:{color:GOLD,transparency:85}});
+      sl.addText('TREASURY DASHBOARD',{x:0.3,y:0.7,w:3.3,h:0.35,fontSize:8,fontFace:'Calibri',color:MGRAY,bold:true,charSpacing:2});
+      sl.addText('Monitoring Dana\nPenggajian',{x:0.3,y:1.1,w:3.3,h:1.2,fontSize:26,fontFace:'Georgia',color:WHITE,bold:true});
+      sl.addText('Periode: '+(CO_LABELS[co]||'Semua'),{x:0.3,y:2.4,w:3.3,h:0.35,fontSize:12,fontFace:'Calibri',color:GOLD2,bold:true});
+      sl.addText(new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}),{x:0.3,y:2.85,w:3.3,h:0.28,fontSize:9,fontFace:'Calibri',color:MGRAY,italic:true});
+      const kpis=[
+        {l:'Dana Ready',v:fp(danaReady),s:'SN-GSU + SNI-SIG-RCI-ION'},
+        {l:'Total Payroll',v:fp(totalPayroll),s:'HC: '+hc.toLocaleString('id-ID')},
+        {l:'Coverage Ratio',v:coverage.toFixed(1)+'%',s:coverage>=100?'✅ Mencukupi':'⚠️ Defisit'},
+        {l:'Selisih Dana',v:fp(Math.abs(selisih)),s:selisih>=0?'SURPLUS':'DEFISIT'},
+      ];
+      kpis.forEach((k,i)=>{
+        const bx=4.1+(i%2)*2.9, by=0.5+Math.floor(i/2)*2.5;
+        sl.addShape(pres.shapes.ROUNDED_RECTANGLE,{x:bx,y:by,w:2.75,h:2.2,fill:{color:WHITE,transparency:90},rectRadius:.1,shadow:mkSh()});
+        sl.addText(k.l,{x:bx+.12,y:by+.1,w:2.5,h:.3,fontSize:8,fontFace:'Calibri',color:MGRAY,bold:true,charSpacing:1});
+        sl.addText(k.v,{x:bx+.12,y:by+.42,w:2.5,h:.9,fontSize:20,fontFace:'Georgia',color:WHITE,bold:true});
+        sl.addText(k.s,{x:bx+.12,y:by+1.38,w:2.5,h:.28,fontSize:9,fontFace:'Calibri',color:MGRAY,italic:true});
+      });
+    }
+
+    // ── S2: Posisi Dana
+    if(g('ps2').checked){
+      const sl=pres.addSlide();
+      sl.background={color:GRAY};
+      sl.addShape(pres.shapes.RECTANGLE,{x:0,y:0,w:W,h:0.6,fill:{color:NAVY}});
+      sl.addText('POSISI DANA',{x:.4,y:0,w:9,h:.6,fontSize:16,fontFace:'Georgia',color:WHITE,bold:true,valign:'middle'});
+      const items=[
+        {l:'SN-GSU',v:danaPos.snGsu,c:NAVY},
+        {l:'SNI-SIG-RCI-ION',v:danaPos.sniSig,c:TEAL},
+        {l:'Cadangan Kas',v:danaPos.cadangan,c:GOLD},
+        {l:'Dana Operasional',v:danaPos.operasional,c:'2E4D6B'},
+        {l:'AR Potensial',v:danaPos.ar,c:AMBER},
+        {l:'DANA READY',v:danaReady,c:GREEN},
+      ];
+      items.forEach((it,i)=>{
+        const col=i<3?0:3; const row=i%3;
+        const bx=.35+col*3.3, by=.82+row*1.55;
+        const isLast=i===5;
+        sl.addShape(pres.shapes.ROUNDED_RECTANGLE,{x:bx,y:by,w:3.1,h:1.38,fill:{color:WHITE},rectRadius:.08,shadow:mkSh()});
+        sl.addShape(pres.shapes.RECTANGLE,{x:bx,y:by,w:.2,h:1.38,fill:{color:it.c},line:{color:it.c}});
+        sl.addText(it.l,{x:bx+.3,y:by+.1,w:2.6,h:.3,fontSize:isLast?12:10,fontFace:'Calibri',color:NAVY,bold:isLast});
+        sl.addText(fp(it.v),{x:bx+.3,y:by+.45,w:2.6,h:.7,fontSize:isLast?18:16,fontFace:'Georgia',color:'0D1B2A',bold:isLast});
+      });
+    }
+
+    // ── S3: Analisis Jadwal
+    if(g('ps3').checked){
+      const sl=pres.addSlide();
+      sl.background={color:GRAY};
+      sl.addShape(pres.shapes.RECTANGLE,{x:0,y:0,w:W,h:.6,fill:{color:NAVY}});
+      sl.addText('ANALISIS JADWAL PENGGAJIAN',{x:.4,y:0,w:9,h:.6,fontSize:16,fontFace:'Georgia',color:WHITE,bold:true,valign:'middle'});
+      const jMap={};
+      d.forEach(r=>{if(!jMap[r.jadwal])jMap[r.jadwal]={nal:0,tdk:0,hc:0};
+        jMap[r.jadwal].hc+=r.hc;
+        if(r.nalangi==='NALANGI')jMap[r.jadwal].nal+=r.nominal; else jMap[r.jadwal].tdk+=r.nominal;});
+      const sorted=Object.keys(jMap).sort((a,b)=>(jMap[b].nal+jMap[b].tdk)-(jMap[a].nal+jMap[a].tdk));
+      const tbl=[[
+        {text:'Jadwal',options:{fill:{color:NAVY},color:WHITE,bold:true,fontSize:9}},
+        {text:'Nalangi',options:{fill:{color:NAVY},color:WHITE,bold:true,fontSize:9,align:'right'}},
+        {text:'Tidak Nalangi',options:{fill:{color:NAVY},color:WHITE,bold:true,fontSize:9,align:'right'}},
+        {text:'Total',options:{fill:{color:NAVY},color:WHITE,bold:true,fontSize:9,align:'right'}},
+        {text:'HC',options:{fill:{color:NAVY},color:WHITE,bold:true,fontSize:9,align:'center'}},
+        {text:'%',options:{fill:{color:NAVY},color:WHITE,bold:true,fontSize:9,align:'center'}},
+      ]];
+      sorted.forEach((j,i)=>{
+        const v=jMap[j], tot=v.nal+v.tdk, pct=totalPayroll>0?((tot/totalPayroll)*100).toFixed(1):0;
+        const bg=i%2===0?'FFFFFF':'F0F4F8';
+        tbl.push([
+          {text:j,options:{fill:{color:bg},fontSize:9,bold:true,color:NAVY}},
+          {text:fp(v.nal),options:{fill:{color:bg},fontSize:9,align:'right',color:'1B2D45'}},
+          {text:fp(v.tdk),options:{fill:{color:bg},fontSize:9,align:'right',color:TEAL}},
+          {text:fp(tot),options:{fill:{color:bg},fontSize:9,align:'right',bold:true}},
+          {text:String(v.hc),options:{fill:{color:bg},fontSize:9,align:'center'}},
+          {text:pct+'%',options:{fill:{color:bg},fontSize:9,align:'center',bold:true,color:TEAL}},
+        ]);
+      });
+      sl.addTable(tbl,{x:.35,y:.78,w:9.3,h:4.5,colW:[1.4,1.8,1.8,1.8,.9,.8],border:{pt:.5,color:'DDE3EC'},autoPage:false});
+    }
+
+    // ── S4: Kecukupan Dana
+    if(g('ps4').checked){
+      const sl=pres.addSlide();
+      sl.background={color:NAVY};
+      sl.addShape(pres.shapes.OVAL,{x:6.5,y:-.8,w:5,h:5,fill:{color:TEAL,transparency:80},line:{color:TEAL,transparency:80}});
+      sl.addShape(pres.shapes.OVAL,{x:-1.2,y:3.2,w:3.8,h:3.8,fill:{color:GOLD,transparency:85},line:{color:GOLD,transparency:85}});
+      sl.addText('ANALISIS KECUKUPAN DANA',{x:.4,y:.3,w:9,h:.4,fontSize:9,fontFace:'Calibri',color:MGRAY,bold:true,charSpacing:2});
+      sl.addText(selisih>=0?'Dana Mencukupi':'Dana Defisit',{x:.4,y:.72,w:9,h:.65,fontSize:26,fontFace:'Georgia',color:selisih>=0?GOLD2:'FFAAAA',bold:true});
+      const items2=[
+        {l:'Dana Ready',v:fp(danaReady),c:GOLD,icon:'🏦'},
+        {l:'+ AR Potensial',v:fp(ar),c:AMBER,icon:'📋'},
+        {l:'Total Dana + AR',v:fp(danaReady+ar),c:TEAL,icon:'💰'},
+        {l:'Total Payroll',v:fp(totalPayroll),c:RED,icon:'💼'},
+        {l:'Selisih',v:(selisih>=0?'+':'-')+fp(Math.abs(selisih)),c:selisih>=0?GREEN:RED,icon:selisih>=0?'✅':'⚠️'},
+        {l:'Coverage Ratio',v:coverage.toFixed(1)+'%',c:coverage>=100?GREEN:RED,icon:'⚖️'},
+      ];
+      items2.forEach((it,i)=>{
+        const bx=.35+(i%3)*3.25, by=1.52+Math.floor(i/3)*1.95;
+        sl.addShape(pres.shapes.ROUNDED_RECTANGLE,{x:bx,y:by,w:3.1,h:1.75,fill:{color:WHITE,transparency:88},rectRadius:.1,shadow:mkSh()});
+        sl.addText(it.icon+' '+it.l,{x:bx+.12,y:by+.1,w:2.86,h:.35,fontSize:9,fontFace:'Calibri',color:MGRAY,bold:true});
+        sl.addText(it.v,{x:bx+.12,y:by+.48,w:2.86,h:.85,fontSize:18,fontFace:'Georgia',color:WHITE,bold:true});
+      });
+    }
+
+    // ── S5: Insight
+    if(g('ps5').checked){
+      const jMap2={};
+      d.forEach(r=>{if(!jMap2[r.jadwal])jMap2[r.jadwal]=0;jMap2[r.jadwal]+=r.nominal;});
+      const topJ=Object.entries(jMap2).sort((a,b)=>b[1]-a[1])[0]||['—',0];
+      const aMap2={};
+      d.forEach(r=>{if(!aMap2[r.area])aMap2[r.area]=0;aMap2[r.area]+=r.nominal;});
+      const topA=Object.entries(aMap2).sort((a,b)=>b[1]-a[1])[0]||['—',0];
+      const buMap2={};
+      d.forEach(r=>{if(!buMap2[r.bu])buMap2[r.bu]=0;buMap2[r.bu]+=r.nominal;});
+      const topBU=Object.entries(buMap2).sort((a,b)=>b[1]-a[1])[0]||['—',0];
+
+      const sl=pres.addSlide();
+      sl.background={color:GRAY};
+      sl.addShape(pres.shapes.RECTANGLE,{x:0,y:0,w:W,h:.6,fill:{color:NAVY}});
+      sl.addText('INSIGHT & REKOMENDASI',{x:.4,y:0,w:9,h:.6,fontSize:16,fontFace:'Georgia',color:WHITE,bold:true,valign:'middle'});
+      const ins=[
+        {icon:'📅',l:'Jadwal Terbesar',v:topJ[0],s:fp(topJ[1])},
+        {icon:'🗺️',l:'Area Terbesar',v:topA[0],s:fp(topA[1])},
+        {icon:'🏢',l:'BU Terbesar',v:topBU[0],s:fp(topBU[1])},
+        {icon:'✅',l:'Realisasi',v:relPct+'%',s:'sudah dibayar'},
+        {icon:'⚖️',l:'Coverage',v:coverage.toFixed(1)+'%',s:selisih>=0?'Surplus':'Defisit'},
+        {icon:selisih>=0?'🟢':'🔴',l:'Status',v:selisih>=0?'SURPLUS':'DEFISIT',s:fp(Math.abs(selisih))},
+      ];
+      ins.forEach((k,i)=>{
+        const bx=.35+(i%3)*3.25, by=.82+Math.floor(i/3)*2.2;
+        sl.addShape(pres.shapes.ROUNDED_RECTANGLE,{x:bx,y:by,w:3.1,h:1.95,fill:{color:WHITE},rectRadius:.1,shadow:mkSh()});
+        sl.addText(k.icon+' '+k.l,{x:bx+.12,y:by+.1,w:2.86,h:.3,fontSize:8,fontFace:'Calibri',color:MGRAY,bold:true});
+        sl.addText(k.v,{x:bx+.12,y:by+.42,w:2.86,h:.75,fontSize:20,fontFace:'Georgia',color:NAVY,bold:true});
+        sl.addText(k.s,{x:bx+.12,y:by+1.22,w:2.86,h:.28,fontSize:9,fontFace:'Calibri',color:MGRAY,italic:true});
+      });
+    }
+
+    const fname=`Treasury_Dashboard_${(CO_LABELS[co]||'Semua').replace(/\s/g,'_').replace(/–/g,'-')}_${new Date().toISOString().split('T')[0]}.pptx`;
+    await pres.writeFile({fileName:fname});
+    g('ppt-status').textContent='✅ PPT berhasil di-generate!';
+    setTimeout(()=>closeModal('ppt-modal'),1800);
+  }catch(e){
+    console.error(e); g('ppt-status').textContent='❌ Gagal: '+e.message;
+  }finally{
+    btn.disabled=false; btn.textContent='🖥 Generate PPT';
+  }
+}
+
+// ═══════════════════════════════════════
+//  SETTINGS
+// ═══════════════════════════════════════
+function saveProfile(){
+  const nama=g('pref-nama').value.trim();
+  if(nama&&currentUser){currentUser.nama=nama;g('user-pill').textContent='👤 '+nama;}
+  if(currentUser) currentUser.email=g('pref-email').value;
+  showAlert('alrt-pw','Profil disimpan ✓','ok');
+}
+function changePw(){
+  const lama=g('pw-lama').value, baru=g('pw-baru').value, konfirm=g('pw-konfirm').value;
+  if(lama!==currentUser.password){showAlert('alrt-pw','Password lama salah','err');return;}
+  if(baru.length<6){showAlert('alrt-pw','Minimal 6 karakter','err');return;}
+  if(baru!==konfirm){showAlert('alrt-pw','Konfirmasi tidak cocok','err');return;}
+  currentUser.password=baru;
+  ['pw-lama','pw-baru','pw-konfirm'].forEach(id=>g(id).value='');
+  showAlert('alrt-pw','Password diubah ✓','ok');
+}
+function showAlert(id,msg,type){
+  const el=g(id); if(!el) return;
+  el.textContent=msg; el.className='alert '+type; el.style.display='block';
+  setTimeout(()=>el.style.display='none',3500);
+}
+</script>
+</body>
+</html>
+HTMLEOF
